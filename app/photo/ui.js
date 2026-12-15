@@ -1,6 +1,7 @@
 // PC1 12/13 사진 카피 화면(시작 03 실측의 '사진으로 카피'). 구조 참고(21st, 구조만): File Dropzone(@joyco 19201) · Image Comparison Slider(@wensity 31523) · Focal Point Picker(@kokonutd 39919).
 // 흐름: 01 사진(앞 · 뒤, 펼침/걸림, 숫자 하나) → 02 기준점(끌어서 고치기, [사진 추정] 치수) → 03 겹쳐 보기(선 고치기 진행 · 사진 위 패턴 윤곽 · 차이 표 · 검증 요약).
 // 계산은 전부 브라우저 안(app/photo/cv.js), 패턴 고치기는 기존 API(/api/create · drag · preview · apply · undo)만 쓴다. 네트워크 · AI 호출 없음.
+//   P 12/15: 선 고치기도 브라우저 Worker(copy-worker.js, 같은 엔진)에서 돌리고 서버에는 결과 순서만 한 번(/api/photo/replay). 안 되면 위 API 길(?photocalc=server로 강제).
 // PC2 12/13: 붙여넣기(⌘V/Ctrl+V: 클립보드 이미지 · Finder에서 복사한 파일) · 끌어 놓기 정리 · 앞면만/입힌 사진/소매 내린 자세 표시 · 셔츠 감지(라운드 밑단 반영, 깃 · 커프 건너뜀).
 //   구조 참고(21st, 구조만): UploadThing Paste(@elements- 18849, 빈 칸 안 한 줄 붙여넣기 안내) · KBD in Button(@shadcnspace 24911, 글자 옆 키 표시).
 // PC3 12/13: 입힌 사진의 03은 패턴 윤곽 대신 길이 선(총장 · 소매 끝 · 밑단)만 · 소매 내린 사진의 추정 치수('추정' 표시) · 깃 끝/커프 높이 감지 · 윤곽을 못 찾으면 기준점 직접 찍기 · 옆 칸은 표만 스크롤(안내는 늘 보임).
@@ -64,6 +65,17 @@ export function openPhotoCopy(ctx) {
   document.body.appendChild(root)
   const $ = (q) => root.querySelector(q), $$ = (q) => [...root.querySelectorAll(q)]
   const post = ctx.post, opener = ctx.opener || document.activeElement
+  // P 12/15: 선 고치기 계산은 방문자 브라우저 Worker(app/photo/copy-worker.js)에서. 창을 열 때 엔진을 미리 읽어 둔다(사진 고르는 동안). ?photocalc=server = 예전 서버 길만
+  const calcMode = new URLSearchParams(location.search).get('photocalc') === 'server' ? 'server' : 'browser'
+  let worker = null, warm = null
+  const killWorker = () => { try { worker?.terminate() } catch {} worker = null; warm = null }
+  const startWorker = () => {
+    if (calcMode === 'server' || typeof Worker === 'undefined') return null
+    if (!worker) { try { worker = new Worker(new URL('./copy-worker.js', import.meta.url), { type: 'module' }) } catch { worker = null; return null }
+      warm = new Promise((ok) => { const f = (e) => { if (e.data?.type === 'warm') { worker?.removeEventListener('message', f); ok(!!e.data.ok) } }; worker.addEventListener('message', f); worker.addEventListener('error', () => ok(false), { once: true }); worker.postMessage({ type: 'warm' }) }) }
+    return worker
+  }
+  startWorker()
 
   // ---------- 사진 읽기 ----------
   // P4 12/14: 이미 읽은 화소(콜라주 조각 · 다듬은 사진)를 칸에 넣기. 긴 변이 MAX_SIDE보다 크면 줄인다
@@ -395,13 +407,13 @@ export function openPhotoCopy(ctx) {
     return { x: bx ? bx.v : x, y: by ? by.v : y, gx: bx, gy: by }
   }
   function drawGuides(box, L, k, s) {
-    box.querySelector('.pc-guide')?.remove()
+    box.querySelector('.pc-snap')?.remove()
     const p = L[k]; if (!s || !p) return
     const gx = s.gx && p.x === s.gx.v ? s.gx : null, gy = s.gy && p.y === s.gy.v ? s.gy : null   // 사진 끝 한계에 걸려 값이 바뀐 축은 버린다
     if (!gx && !gy) return
     const K = geo.k, f = (n) => (n * K).toFixed(1), r = 3, X = (a, b) => `<line x1="${(a - r).toFixed(1)}" y1="${(b - r).toFixed(1)}" x2="${(a + r).toFixed(1)}" y2="${(b + r).toFixed(1)}"/><line x1="${(a - r).toFixed(1)}" y1="${(b + r).toFixed(1)}" x2="${(a + r).toFixed(1)}" y2="${(b - r).toFixed(1)}"/>`
     const seg = (g, ax) => { const q = L[g.k]; return `<line data-axis="${ax}" data-to="${g.k}"${g.pr ? ' data-pair=""' : ''} x1="${f(q.x)}" y1="${f(q.y)}" x2="${f(p.x)}" y2="${f(p.y)}"/>${X(q.x * K, q.y * K)}` }
-    box.insertAdjacentHTML('afterbegin', `<svg class="pc-guide" aria-hidden="true" width="${geo.w}" height="${geo.h}">${gx ? seg(gx, 'x') : ''}${gy ? seg(gy, 'y') : ''}${X(p.x * K, p.y * K)}</svg>`)
+    box.insertAdjacentHTML('afterbegin', `<svg class="pc-snap" aria-hidden="true" width="${geo.w}" height="${geo.h}">${gx ? seg(gx, 'x') : ''}${gy ? seg(gy, 'y') : ''}${X(p.x * K, p.y * K)}</svg>`)
   }
   function placePoints(sh) {
     const box = $('#pcPts'); if (!box) return
@@ -460,6 +472,7 @@ export function openPhotoCopy(ctx) {
   }
   async function goApply() {
     S.busy = true; S.err = ''; S.result = null; S.run = []; S.step = 3; render(); drawPhoto()
+    ctx.live?.(false) // P 12/15: 고치는 동안 뒤 화면이 버전마다 상태 · 검증 · 부품을 다시 받지 않게(끝나면 한 번)
     try {
       const M = merged(), f = S.shots.front, base = ctx.baseInput()
       const hemApplied = roundHem(), opts = hemApplied ? { ...(ctx.options || {}), hemStyle: 'curved' } : ctx.options // PC2: 라운드 밑단이 읽히면 셔츠 옵션(S1 hemStyle)으로 반영
@@ -467,21 +480,58 @@ export function openPhotoCopy(ctx) {
       const c = await post('/api/create', item === 'shirt' ? { item: 'shirt', input: base, options: opts, fabricId: ctx.fabricId, label: hemApplied ? '사진 카피 기준(표준 패턴 · 라운드 밑단)' : '사진 카피 기준(표준 패턴)' } : { input: base, fabricId: ctx.fabricId, label: '사진 카피 기준(표준 패턴)' })
       if (!c.ok) throw new Error((c.errors || [c.ask]).join(' / '))
       S.created = true // 기준 패턴이 만들어졌다(뒤에서 멈춰도 닫을 때 작업실이 그 패턴을 읽게)
-      const j = (u) => fetch(u).then((r) => r.json())
-      const io = {
-        state: () => j('/api/state'), handles: async () => (await j('/api/handles')).handles || [],
-        preview: async (input) => { const r = await post('/api/preview', { input, item, options: opts, fabricId: ctx.fabricId }); if (!r.ok) throw new Error((r.errors || ['그려지지 않음']).join(' / ')); return r.garment },
-        drag: (d) => post('/api/drag', d), apply: (input, label) => post('/api/apply', { input, label: /^사진 카피/.test(label || '') ? label : `사진 카피: ${label}` }), undo: () => post('/api/undo'),
+      // P 12/15 속도: 버전이 바뀌지 않는 동안 같은 읽기(상태 · 핸들 · 끌기 미리보기)는 한 번만 묻는다(확정 · 되돌리기 때 비움). 상태는 패턴 · 입력만(?lite=1).
+      //   서버가 잠깐 502 · 연결 끊김이면 읽기만 두 번 더 묻고, 그래도 안 되면 그 선을 '계산되지 않음'으로 적지 않고 전체를 멈춘다(fatal → 아래 catch가 이유를 보인다)
+      const memo = new Map(), clear = () => memo.clear()
+      const fatal = (m) => Object.assign(new Error(m), { fatal: true })
+      const call = async (u, body, retry) => {
+        for (let a = 0; ; a++) {
+          let r = null, why = ''
+          try { r = await fetch(u, body === undefined ? undefined : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }) } catch (e) { why = '서버에 닿지 못했어요' }
+          if (r && r.status < 500) { try { return await r.json() } catch { why = '서버 응답을 읽지 못했어요' } } else if (r) why = `서버 응답 ${r.status}`
+          if (a >= retry) throw fatal(`${why} — 잠시 뒤 다시 적용해 주세요`)
+          await new Promise((ok) => setTimeout(ok, 1000 * (a + 1)))
+        }
       }
-      const r = await photoCopy(io, { item, pom: M.pom, flags: M.flags, side: f.m.side, hemCurveMm: hemCurve(), pose: f.a.pose, hemRoundApplied: hemApplied,
-        onStep: (s) => { if (s.status !== 'none') { S.run.push(s); const ol = $('.pc-run'); if (ol) { const li = document.createElement('li'); li.className = s.status; li.innerHTML = `<b>${esc(s.name)}</b><span>${esc(s.label || s.text || ST[s.status] || '')}</span>${s.stopped ? `<small>${esc(s.stopped.reason || '')}</small>` : ''}`; ol.insertBefore(li, ol.lastElementChild) } } } })
+      const once = (k, f) => { if (!memo.has(k)) memo.set(k, f().catch((e) => { memo.delete(k); throw e })); return memo.get(k) }
+      const io = {
+        state: () => once('state', async () => { const s = await call('/api/state?lite=1', undefined, 2); if (!s?.garment) throw fatal('서버의 패턴이 사라졌어요(서버가 다시 시작됨)'); return s }),
+        handles: () => once('handles', async () => (await call('/api/handles', undefined, 2)).handles || []),
+        preview: async (input) => { const r = await call('/api/preview', { input, item, options: opts, fabricId: ctx.fabricId, lite: true }, 2); if (!r.ok) throw new Error((r.errors || ['그려지지 않음']).join(' / ')); return r.garment },
+        drag: (d) => (d.commit ? call('/api/drag', d, 0) : once('drag ' + JSON.stringify(d), () => call('/api/drag', d, 2))),
+        apply: (input, label) => { clear(); return call('/api/apply', { input, label: /^사진 카피/.test(label || '') ? label : `사진 카피: ${label}` }, 0).finally(clear) },
+        undo: () => { clear(); return call('/api/undo', {}, 0).finally(clear) },
+      }
+      const q = { item, pom: M.pom, flags: M.flags, side: f.m.side, hemCurveMm: hemCurve(), pose: f.a.pose, hemRoundApplied: hemApplied }
+      const onStep = (s) => { if (s.status !== 'none') { S.run.push(s); const ol = $('.pc-run'); if (ol) { const li = document.createElement('li'); li.className = s.status; li.innerHTML = `<b>${esc(s.name)}</b><span>${esc(s.label || s.text || ST[s.status] || '')}</span>${s.stopped ? `<small>${esc(s.stopped.reason || '')}</small>` : ''}`; ol.insertBefore(li, ol.lastElementChild) } } }
+      // 1) 브라우저 Worker: 같은 엔진 · 같은 인자로 고리를 돌리고, 확정 · 되돌리기 순서를 한 요청(/api/photo/replay)으로 서버에 재생한다.
+      //    Worker를 못 쓰거나(구형 브라우저 · 모듈 읽기 실패) 계산 중 예외면 아직 서버에 아무것도 쓰지 않았으므로 2) 예전 서버 길로 다시 한다. 재생 실패는 숨기지 않고 오류로 보인다
+      let r = null
+      const snap = startWorker() && (await warm) ? await call('/api/state?lite=1', undefined, 2) : null
+      if (snap?.ctx && !snap.ctx.parts && snap.ctx.item === item) {
+        const w = await new Promise((ok) => {
+          const h = (e) => { const d = e.data || {}; if (d.type === 'step') onStep(d.s); else if (d.type === 'done' || d.type === 'error') { worker.removeEventListener('message', h); ok(d) } }
+          worker.addEventListener('message', h); worker.addEventListener('error', (e) => ok({ type: 'error', error: e.message || 'Worker 오류' }), { once: true })
+          worker.postMessage({ type: 'run', snap: { ...snap.ctx, input: snap.input }, q, previewItem: item, previewOptions: opts, previewFabricId: ctx.fabricId })
+        })
+        if (w.type === 'done' && w.r?.ok) {
+          const rp = await call('/api/photo/replay', { from: snap.ctx.v, ops: w.ops }, 0)
+          if (!rp.ok) throw new Error(rp.ask || '서버에 결과를 쓰지 못했어요')
+          if (JSON.stringify(rp.input) !== JSON.stringify(w.r.input)) throw new Error('브라우저 계산과 서버에 쓴 패턴이 달라요') // 지어내지 않음: 다르면 멈춘다
+          r = w.r; S.calc = { where: 'browser', ms: w.ms, ops: w.ops.length }
+        } else if (w.type === 'done') r = w.r
+        else { console.warn('[photo] 브라우저 계산 실패 → 서버 길', w.error); killWorker(); S.run = []; render(); drawPhoto() }
+      }
+      if (!r) { r = await photoCopy(io, { ...q, onStep }); S.calc = { where: 'server' } }
       if (!r.ok) throw new Error(r.ask || '사진 카피를 끝내지 못했어요')
       S.result = r; S.created = true
     } catch (e) { S.err = `패턴에 적용하지 못했어요(${e.message}).`; S.step = 2 }
+    ctx.live?.(true)
     S.busy = false; render()
   }
   function close(done) {
     if (S.busy) return
+    killWorker()
     document.removeEventListener('keydown', onDocKey, true); document.removeEventListener('paste', onPaste, true); window.removeEventListener('resize', onResize); window.removeEventListener('popstate', onPop)
     root.remove(); open = null
     if (done || S.created) ctx.onDone?.({ created: !!S.created, goWork: !!done })

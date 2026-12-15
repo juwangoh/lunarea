@@ -40,7 +40,7 @@ export const HOST = process.env.HOST || '127.0.0.1' // 웹 호스팅(Render 등)
 // 12/15 N2: 작업지시서 날짜는 이 기기 날짜(한국 시각). toISOString은 UTC라 00:00~09:00에 하루 전 날짜가 찍혔다(출력 표제란 날짜와 어긋남)
 const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' }
-const PUBLIC = ['app', 'engine/draft', 'engine/body', 'engine/sim', 'engine/ir', 'engine/verify', 'engine/parts', 'engine/color', 'engine/grade']   // engine/ir: 시뮬 워커가 SimGarment 어댑터(to-legacy.mjs)를 읽는다. engine/verify: 출처 이름표(sources.mjs)를 화면 각주가 읽는다(읽기 전용 정적 파일)
+const PUBLIC = ['app', 'engine/draft', 'engine/body', 'engine/sim', 'engine/ir', 'engine/verify', 'engine/parts', 'engine/color', 'engine/grade', 'engine/edit', 'engine/fabric', 'engine/modify.mjs']   // engine/ir: 시뮬 워커가 SimGarment 어댑터(to-legacy.mjs)를 읽는다. engine/verify: 출처 이름표(sources.mjs)를 화면 각주가 읽는다(읽기 전용 정적 파일). P 12/15 engine/edit · engine/fabric · engine/modify.mjs(핸들 선언이 읽음): 사진 카피를 방문자 브라우저(Worker)에서 계산할 때 읽는다
 const log = (...a) => console.error('[앱 서버]', ...a)
 
 const clients = new Set()
@@ -63,7 +63,18 @@ const body = (req) => new Promise((ok) => { let b = ''; req.on('data', (c) => (b
 const notToScale = (svg) => { const vb = svg.match(/viewBox="([^"]+)"/)?.[1].split(/\s+/).map(Number) || [0, 0]; return svg.replace(/^<svg /, '<svg data-scale="not-1:1" ').replace(/<\/svg>\s*$/, `<text x="${vb[0] + 12}" y="${vb[1] + 30}" font-family="Pretendard,sans-serif" font-size="22" font-weight="600" fill="#111">1:1 아님 — 보기용(재단에 쓰지 마세요)</text></svg>`) }
 // 출력 전 최종 검사에 걸리면 파일 대신 이유 문장을 준다(422). 경고는 막지 않는다
 const blocked = (res, rel) => json(res, 422, { ok: false, blocked: true, error: rel.sentence, reasons: rel.reasons, warnings: rel.warnings, request: rel.request })
+// P 12/15 사진 카피 속도: 같은 상태(current.json 내용이 같으면 같은 버전 · 몸 · 원단)의 화면 데이터는 한 번만 그린다.
+//   한 번 확정(/api/apply)마다 화면이 /api/state · /api/verify · /api/parts/defs를 따로 불러 같은 패턴을 세 번 그렸고, 연 탭 수만큼 늘었다.
+//   버전 파일은 쓰고 나면 바뀌지 않으므로 상태 글이 같으면 결과도 같다. 상태 문자열을 열쇠로 마지막 하나만 기억한다(메모리 늘지 않음)
+let memo = { key: null }
+function viewMemo(st) {
+  const key = JSON.stringify(st ?? null)
+  if (memo.key !== key) memo = { key }
+  return memo
+}
+const memoView = (m, st) => { if (!m.view) { m.view = S.viewOf(st); m.stateStr = JSON.stringify(m.view) } return m.view } // 문자열을 먼저 굳혀 둔다(뒤 계산이 garment를 건드려도 /api/state 응답은 그대로)
 const viewJson = () => S.viewOf()
+const sendStr = (res, str) => { res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(str) }
 // 화면이 다시 그릴 데이터: 변경 결과 + 새 상태
 const done = (res, r, extra = {}) => json(res, r.ok ? 200 : 200, { ok: !!r.ok, ask: r.ask, errors: r.errors, label: r.label, validation: r.validation, ...extra })
 
@@ -72,7 +83,14 @@ async function api(req, res, url) {
   if (req.method === 'GET' && p === '/api/state') {
     // ?v=N: 그 버전 기준의 같은 형식 응답(읽기 전용, 저장된 상태는 바꾸지 않는다). v가 없으면 기존과 같다.
     const q = url.searchParams.get('v')
-    if (q == null) return json(res, 200, viewJson())
+    if (q == null) {
+      const st = S.readState(), m = viewMemo(st)
+      if (url.searchParams.get('lite') === '1') { // P 12/15 사진 카피 고리: 패턴 · 입력만(비교 카드 · 처음 패턴 겹쳐 보기 생략). 전체를 이미 그렸으면 그 garment
+        if (!m.liteStr) { const lv = m.view ? (m.view.empty ? m.view : { input: m.view.input, garment: m.view.garment }) : S.viewOf(st, { lite: true }); m.liteStr = JSON.stringify(lv.empty ? lv : { ...lv, ctx: photoCtx(st) }) } // ctx = 브라우저 계산용 문맥
+        return sendStr(res, m.liteStr)
+      }
+      memoView(m, st); return sendStr(res, m.stateStr)
+    }
     const st = S.readState(), n = Number(q)
     if (!st || !Number.isInteger(n) || !st.versions?.some((x) => x.v === n)) return json(res, 404, { error: `v${q} 버전이 없습니다` })
     return json(res, 200, S.viewOf({ ...st, current: n }))
@@ -89,8 +107,11 @@ async function api(req, res, url) {
     const st = S.readState(), q = url.searchParams.get('v')
     const v = q == null ? st?.current : Number(q)
     if (!st || !Number.isInteger(v) || !st.versions?.some((x) => x.v === v)) return json(res, 404, { error: q == null ? '패턴이 없습니다' : `v${q} 버전이 없습니다` })
-    const view = S.viewOf({ ...st, current: v })
-    const g = view.garment, print = url.searchParams.get('print')
+    const print = url.searchParams.get('print'), teagan = url.searchParams.get('teagan') === '1'
+    const m = viewMemo(st)
+    if (v === st.current && !print && !teagan && m.verifyStr) return sendStr(res, m.verifyStr)
+    const view = v === st.current && !print && !teagan ? memoView(m, st) : S.viewOf({ ...st, current: v }) // 인쇄 · Teagan은 예전처럼 따로 그린다
+    const g = view.garment
     if (print === 'svg' || print === 'tile') {
       let svg = null
       const check = { body: S.getBody(st.bodyId), parts: S.partsOf(st, v) }, rel = finalCheck(g, check)
@@ -101,13 +122,15 @@ async function api(req, res, url) {
       return res.end(svg)
     }
     let report = g.verification
-    if (url.searchParams.get('teagan') === '1' && g.item !== 'shirt') { // Teagan 교차는 티셔츠만
+    if (teagan && g.item !== 'shirt') { // Teagan 교차는 티셔츠만
       const body = S.getBody(st.bodyId)
       report = await verifyWithTeagan(g, (i) => draftTee(i, { svg: false, verify: false }).garment, { body, validation: view.validation })
     }
     // summary: 화면 칩용 읽기 전용 요약. total = 판정 대상(통과+경고+실패, info 제외) = report.line의 "검증 N"과 같은 수
     const rs = report.summary
-    return json(res, 200, { v, bodyId: st.bodyId, summary: { total: rs.pass + rs.warn + rs.fail, pass: rs.pass, warn: rs.warn, fail: rs.fail }, report })
+    const out = JSON.stringify({ v, bodyId: st.bodyId, summary: { total: rs.pass + rs.warn + rs.fail, pass: rs.pass, warn: rs.warn, fail: rs.fail }, report })
+    if (v === st.current && !teagan) m.verifyStr = out
+    return sendStr(res, out)
   }
   // ⑦ 편집 층(docs/master-engine-v2-1202.md 1절). 읽기(/api/handles)와 쓰기(/api/drag commit:true)를 나눈다. 기존 API는 그대로
   if (req.method === 'GET' && p === '/api/handles') {
@@ -133,8 +156,12 @@ async function api(req, res, url) {
     const st = S.readState(), q = url.searchParams.get('v')
     const v = q == null ? st?.current : Number(q)
     if (!st || !Number.isInteger(v) || !st.versions?.some((x) => x.v === v)) return json(res, 404, { error: q == null ? '패턴이 없습니다' : `v${q} 버전이 없습니다` })
-    const view = S.viewOf({ ...st, current: v })
-    return json(res, 200, { v, ...partsDefs(view.garment, S.partsOf(st, v)) })
+    const m = viewMemo(st)
+    if (v === st.current && m.defsStr) return sendStr(res, m.defsStr)
+    const view = v === st.current ? memoView(m, st) : S.viewOf({ ...st, current: v })
+    const out = JSON.stringify({ v, ...partsDefs(view.garment, S.partsOf(st, v)) })
+    if (v === st.current) m.defsStr = out
+    return sendStr(res, out)
   }
   if (req.method === 'GET' && p === '/api/fabrics') return json(res, 200, S.fabricList(url.searchParams.get('item') || undefined)) // ?item=shirt|tshirt 선택(없으면 전부)
   if (req.method === 'GET' && p === '/api/bodies') return json(res, 200, S.bodyList())
@@ -322,7 +349,7 @@ async function api(req, res, url) {
   }
   if (p === '/api/preview') {
     const st = S.readState(), body = S.getBody(st?.bodyId)
-    const r = S.preview(b.input || {}, body, { item: b.item, options: b.options, fabricId: b.fabricId })
+    const r = S.preview(b.input || {}, body, { item: b.item, options: b.options, fabricId: b.fabricId, lite: b.lite === true }) // lite: 비교 카드 생략(사진 카피 고리)
     return json(res, 200, r)
   }
   if (p === '/api/release') {
@@ -358,6 +385,21 @@ async function api(req, res, url) {
       checks: r.applied.checks.filter((c) => c.partId === r.touched || c.partId?.startsWith?.(r.touched)).map((c) => ({ id: c.id, status: c.status, reason: c.reason })), bom: r.applied.bom })
   }
   if (p === '/api/apply') return done(res, S.applyInput(b.input, { source: 'direct', label: b.label || '직접 조정', options: b.options }))
+  if (p === '/api/photo/replay') {
+    // P 12/15 사진 카피(브라우저 계산): {from: 기준 버전, ops:[{op:'apply', input, label} | {op:'undo'}]} → 서버 고리와 같은 순서로 /api/apply · /api/undo를 한 요청 안에서 재생(이력 · ⌘Z · 아카이브가 같게).
+    //   지금 버전이 from이 아니면(다른 창 · 대화가 바꿈) 아무것도 하지 않고 거절. 중간에 실패하면 그 자리에서 멈추고 이유를 준다(지어내지 않음)
+    const st = S.readState()
+    if (!st?.current) return json(res, 200, { ok: false, ask: '서버가 다시 시작돼 기준 패턴이 사라졌어요. 다시 적용해 주세요.' })
+    if (st.current !== Number(b.from)) return json(res, 200, { ok: false, ask: `패턴이 그사이 바뀌었어요(지금 v${st.current}, 기준 v${b.from}). 다시 적용해 주세요.` })
+    const ops = Array.isArray(b.ops) ? b.ops : []
+    for (let i = 0; i < ops.length; i++) {
+      const o = ops[i]
+      const r = o.op === 'undo' ? S.undo({ source: 'app' }) : o.op === 'apply' ? S.applyInput(o.input, { source: 'direct', label: o.label || '직접 조정' }) : { ok: false, ask: `모르는 단계 ${o.op}` }
+      if (!r.ok) return json(res, 200, { ok: false, at: i, ask: r.ask || (r.errors || []).join(' / ') })
+    }
+    const end = S.readState()
+    return json(res, 200, { ok: true, v: end.current, input: S.readVersion(end.current)?.input ?? null, n: ops.length })
+  }
   // 12/11 N1 시작 03 사이즈 먼저 고르기(읽기 전용, 상태 불변): { item, input(기준 M 입력), options, size } → 그 사이즈 KS 그레이딩 입력(sizeLabel·끝 사이즈 조정 sizeAdj 포함)
   if (p === '/api/size-input') {
     const G = await import('../engine/grade/index.mjs'), size = String(b.size || 'M'), item = S.itemOf(b.item)
@@ -415,6 +457,11 @@ async function verifyAllReport(st, v, simResult) {
   return { v, bodyId: st.bodyId, report: verifyAll(g, spec.toIR(g), { body, simResult, guards: spec.guards, handles: spec.handles, fabric: spec.fabric(g), range, rangeNote, parts: applied }) }
 }
 
+/** P 12/15 사진 카피 브라우저 계산용 문맥: 서버가 상태에서 쓰는 값 그대로(버전 · 품목 · 레코드 옵션 · 상태 원단 · 편집 층 원단 · 몸 id · 부품 유무) */
+function photoCtx(st) {
+  const rec = S.readVersion(st.current), item = S.currentItem(st)
+  return { v: st.current, item, options: rec.options, fabricId: st.fabricId, editFabricId: S.fabricList(item).some((f) => f.id === st.fabricId) ? st.fabricId : undefined, bodyId: st.bodyId, parts: !!rec.parts?.length }
+}
 /** 편집 층 문맥: 지금 버전의 품목·입력·옵션·원단·몸 + 품목 핸들 선언 */
 async function editCtx() {
   const st = S.readState()
@@ -432,6 +479,8 @@ function serveStatic(res, url) {
   const ok = PUBLIC.some((d) => full.startsWith(path.join(ROOT, d) + path.sep) || full === path.join(ROOT, d))
   if (!ok || !fs.existsSync(full) || fs.statSync(full).isDirectory()) { res.writeHead(404); return res.end('not found') }
   res.writeHead(200, { 'content-type': MIME[path.extname(full)] || 'application/octet-stream', 'cache-control': 'no-store' })
+  // P 12/15: 엔진 모듈의 바깥 패키지 import(@freesewing/core · 전시판 vendor 상대 경로)는 브라우저가 못 푼다(Worker는 import map도 없음) → 내줄 때만 브라우저 묶음 경로로 바꾼다. 파일은 그대로
+  if (norm.startsWith('engine') && full.endsWith('.mjs')) { const src = fs.readFileSync(full, 'utf8'); return res.end(src.includes('freesewing') ? src.replace(/from\s*(['"])(?:@freesewing\/core|(?:\.\.\/)+vendor\/freesewing\.mjs)\1/g, "from '/app/vendor/freesewing-core.mjs'") : src) }
   fs.createReadStream(full).pipe(res)
 }
 

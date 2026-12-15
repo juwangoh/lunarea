@@ -13,9 +13,9 @@ import { sizeLabelOf } from './sizes.mjs'
 //  3D·Garment의 bodyId는 그대로(검증에만). 표시가 없으면 예전 그대로
 // 12/11 D2 결정 17: 여 몸(작업대 몸)도 같은 규칙 — 그 몸을 KS 걸음으로 옮긴 몸(designer-f L = 84 + 5cm, 걸음은 [가정]). 남 기본 몸 경로는 예전 그대로
 const verifyBody = (input, body) => { const b = body?.measurements ? body : getBody(body?.id), s = sizeLabelOf(input); return s && s !== 'M' && (b?.id === 'designer-m' || b?.id === 'designer-f') ? sizedBody(b, s) : b }
-import fs from 'node:fs'
+import { readJson } from './readjson.mjs' // P 12/15: Node · 브라우저(사진 카피 Worker) 공용
 
-const presets = JSON.parse(fs.readFileSync(new URL('../fabric/presets.json', import.meta.url), 'utf8'))
+const presets = await readJson(new URL('../fabric/presets.json', import.meta.url))
 export const fabricPreset = (id) => presets.presets.find((p) => p.id === id) || presets.presets.find((p) => p.id === presets.default)
 
 /** @returns {{garment, svg, measured, ms, validation, errors}} */

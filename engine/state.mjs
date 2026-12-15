@@ -14,15 +14,7 @@ import { editParts as editPartsList } from './parts/edit.mjs'
 
 // 품목(셔츠 v1, docs/shirt-v1.md 7-2): 버전 레코드·상태에 item('tshirt' 기본)·options. 없으면 tshirt로 읽는다(옛 상태 호환).
 const recItem = (rec) => itemOf(rec?.item)
-const isWoven = (id) => fabricPreset(id)?.type === 'woven'
-/** 품목에 맞는 원단: 요청 → 이전 상태(같은 종류일 때) → 품목 기본값 */
-function fabricFor(item, requested, prevId) {
-  const ok = (id) => id && (item === 'shirt' ? isWoven(id) : !isWoven(id))
-  if (ok(requested)) return requested
-  if (ok(prevId)) return prevId
-  return DEFAULT_FABRIC[item]
-}
-const fabOf = (item, id) => (item === 'tshirt' && isWoven(id) ? DEFAULT_FABRIC.tshirt : id) // 티셔츠 버전을 셔츠 원단 상태에서 다시 그릴 때
+import { fabricFor, fabOf } from './draft/fabric-pick.mjs' // P 12/15: 사진 카피 브라우저 계산과 같은 규칙(옮김, 내용 그대로)
 const draftRec = (rec, o) => draft(recItem(rec), rec.input, { ...o, fabricId: fabOf(recItem(rec), o.fabricId), options: rec.options })
 
 export const stateDir = () => path.resolve(process.env.PATTERN_STATE_DIR || fileURLToPath(new URL('../state/', import.meta.url))) // 12/15 W: .pathname은 Windows에서 /C:/… · 한글 %인코딩으로 깨짐
@@ -217,12 +209,13 @@ export function setGradeSource(id, { source = 'chat', valid } = {}) {
 export function reset() { fs.rmSync(stateDir(), { recursive: true, force: true }) }
 
 /** 화면에 필요한 전부: 상태, Garment, 검증, 비교, 처음 패턴 */
-export function viewOf(state = readState(), { svg = false } = {}) {
+export function viewOf(state = readState(), { svg = false, lite = false } = {}) {
   if (!state || !state.current) return { state: state || { current: null, versions: [], bodyId: DEFAULT_BODY }, empty: true, bodies: bodyList() }
   const rec = readVersion(state.current)
   const body = getBody(state.bodyId)
   const item = recItem(rec)
   const r = draftRec(rec, { svg: false, fabricId: state.fabricId, body })
+  if (lite) return { input: rec.input, garment: withParts(r.garment, rec).garment } // P 12/15 사진 카피: 패턴 · 입력만(비교 카드 · 처음 패턴 겹쳐 보기 생략). garment는 아래 전체 응답과 같은 길로 만든다
   const cmp = compareToBlock(r.garment, { body })
   let origin = state.originV && state.originV !== state.current ? readVersion(state.originV) : null
   if (origin && recItem(origin) !== item) origin = null // 처음 패턴이 다른 품목이면 겹쳐 보지 않는다
@@ -231,18 +224,25 @@ export function viewOf(state = readState(), { svg = false } = {}) {
   if (item === 'shirt') { out.item = 'shirt'; out.options = r.garment.options } // 티셔츠 응답은 기존 형식 그대로
   if (rec.parts?.length) { // 부품이 있을 때만 필드가 생긴다(없으면 응답은 예전과 같다). partsTrim = 3D 그리는 층 데이터(garment.partsTrim)
     out.parts = rec.parts
-    const ap = applyParts(r.garment, rec.parts); out.partsSummary = ap.summary; out.partsRejected = ap.rejected
-    const t = partsTrimData(ap); if (t) r.garment.partsTrim = t
-    const t3 = partsTrim3d(r.garment, ap); if (t3) r.garment.partsTrim3d = t3 // 12/14 T1: 끄기는 화면 ?trim3d=0(그리는 층만 안 씀)
-    if (trimPiecesEnvOn()) { const pp = partPieceList(r.garment, ap); if (pp.length) r.garment.partPieces = pp } // 12/14 T1: 끄기 LUNAREA_TRIMPIECES=0 · 화면 ?trimpieces=0
+    const ap = withParts(r.garment, rec).ap; out.partsSummary = ap.summary; out.partsRejected = ap.rejected
   }
   return out
 }
+/** 부품이 있는 버전이면 garment에 3D 그리는 층 데이터를 붙인다(viewOf 전체 · lite 공용) */
+function withParts(garment, rec) {
+  if (!rec.parts?.length) return { garment, ap: null }
+  const ap = applyParts(garment, rec.parts)
+  const t = partsTrimData(ap); if (t) garment.partsTrim = t
+  const t3 = partsTrim3d(garment, ap); if (t3) garment.partsTrim3d = t3 // 12/14 T1: 끄기는 화면 ?trim3d=0(그리는 층만 안 씀)
+  if (trimPiecesEnvOn()) { const pp = partPieceList(garment, ap); if (pp.length) garment.partPieces = pp } // 12/14 T1: 끄기 LUNAREA_TRIMPIECES=0 · 화면 ?trimpieces=0
+  return { garment, ap }
+}
 /** 슬라이더 미리보기: 상태를 바꾸지 않고 그려 본다. item·options는 선택(셔츠) */
-export function preview(input, body, { item, options, fabricId } = {}) {
+export function preview(input, body, { item, options, fabricId, lite = false } = {}) {
   const it = itemOf(item)
   const r = draft(it, input, { svg: false, body, options, fabricId: it === 'shirt' ? fabricFor('shirt', fabricId) : fabricId })
   if (r.errors?.length) return { ok: false, errors: r.errors }
+  if (lite) return { ok: true, garment: r.garment, validation: r.validation } // P 12/15 사진 카피: 비교 카드 생략(garment는 같다)
   const cmp = compareToBlock(r.garment, { body })
   return { ok: true, garment: r.garment, validation: r.validation, cards: cmp.cards }
 }

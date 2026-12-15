@@ -2360,7 +2360,7 @@ async function openPhoto(btn) {
   if (shirt && !(await shirtEngineReady())) { guide.say(lines.shirt.noEngine, { state: 'asking' }); return }
   let m; try { m = await import('/app/photo/ui.js') } catch (e) { console.error('[photo]', e); toast('사진 카피 화면을 불러오지 못했어요'); return }
   const body = wizBody(), prevBody = view?.bodyId || 'designer-m', pickId = wiz.bodyId || (wiz.fresh ? body.id : null)
-  m.openPhotoCopy({ item: shirt ? 'shirt' : 'tshirt', size: wiz.size, opener: btn, post, fabricId: wiz.fabricId, options: shirt ? shirtOptions() : undefined, bodyId: pickId && pickId !== prevBody ? pickId : null,
+  m.openPhotoCopy({ item: shirt ? 'shirt' : 'tshirt', size: wiz.size, opener: btn, post, fabricId: wiz.fabricId, live: liveSet, options: shirt ? shirtOptions() : undefined, bodyId: pickId && pickId !== prevBody ? pickId : null,
     baseInput: () => (shirt ? { ...(wiz.base || SHIRT_STD) } : { ...STD }),
     onDone: async ({ created }) => { if (!created) return
       wiz.step = 0; wiz.vals = {}; wiz.bodyId = null; wiz.fresh = false; wiz.fit = null; wiz.base = null; wiz.own = false; lastStepShown = -1; sumKey = ''; sizeReset()
@@ -2470,12 +2470,16 @@ async function renderStart(say = true) {
 
 // ---------- 실시간: SSE ----------
 let es
+// P 12/15: 사진 카피가 선을 고치는 동안(버전이 수십 개 쌓임)은 이벤트마다 load()(상태 · 검증 · 부품 요청)를 돌리지 않고 미뤘다가 끝나면 한 번만
+let livePaused = false, livePending = false
+function liveSet(on) { livePaused = !on; if (on && livePending) { livePending = false; load().catch(() => {}) } }
 function connect() {
   es = new EventSource('/events')
   es.onopen = () => { $('#dot').classList.add('live'); $('#linkText').textContent = '대화 연결됨' }
   es.onerror = () => { $('#dot').classList.remove('live'); $('#linkText').textContent = '연결 끊김' }
   es.addEventListener('state', async (e) => {
     const d = JSON.parse(e.data)
+    if (livePaused) { livePending = true; return }
     await load()
     const t = d.event?.type
     // 앱에서 만든 것(시작하기·1분 체험·핏 변경)은 부른 쪽이 화면을 정한다. 늦게 온 이벤트가 이미 3D로 간 사용자를 작업실로 끌어오지 않게(12/5 리허설)

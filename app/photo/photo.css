@@ -78,8 +78,8 @@ body > .pc { position: fixed !important; z-index: 70 !important; }
 .pc-pt:hover::before, .pc-pt.drag::before { box-shadow: 0 0 0 3px #0b0b0b; }
 .pc-pt.user:hover::before, .pc-pt.user.drag::before { box-shadow: 0 0 0 3px #fff; }
 .pc-pt.low:hover::before { box-shadow: 0 0 0 2px #fff, 0 0 0 5px #0b0b0b; }
-/* N4 12/15 스마트 가이드: 끄는 동안만, 포인트 빨강 1px · blur 없음 · 글자 없음 */
-.pc-guide { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; stroke: var(--c-red, #e10600); stroke-width: 1; fill: none; }
+/* N4 12/15 스마트 가이드: 끄는 동안만, 포인트 빨강 1px · blur 없음 · 글자 없음. P 12/15: 이름을 .pc-snap으로(촬영 안내 문단 .pc-guide와 겹쳐 안내 글이 사진 칸 왼쪽 위로 떠 있었다) */
+.pc-snap { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; stroke: var(--c-red, #e10600); stroke-width: 1; fill: none; }
 .pc-pt span { position: absolute; left: 24px; top: 4px; font: 12px/1.5 var(--sans); padding: 0 6px; background: #0b0b0b; color: #f2f2ef; white-space: nowrap; opacity: 0; pointer-events: none; }
 .pc-pt:hover span, .pc-pt:focus-visible span, .pc-pt.drag span, .pc-pt.low span { opacity: 1; }
 .pc-pt:focus-visible { outline: 2px solid #fff; outline-offset: -4px; border-radius: 50%; box-shadow: 0 0 0 2px #0b0b0b inset; }

@@ -3,6 +3,7 @@
 //   여기서 하는 일은 '어느 핸들을 얼마나 끌지' 정하는 것뿐이다(AI는 제안, 모양 · 판정은 제도 엔진과 검증기). 고친 선은 하나씩 이력에 남아 되돌릴 수 있다.
 // 목표 정하기(분석-합성): 패턴을 펼친 실루엣(flat.js composeFlat)의 치수가 사진 치수와 같아지는 지점까지 그 핸들을 끈다 → 정의가 같은 것끼리 비교.
 // 전송 무관: io = { state, handles, preview, drag, apply, undo } — 브라우저는 fetch(/api/*), Node 시험은 엔진 직접(engine/photo/io-node.mjs). 순수 모듈.
+//   io가 던진 오류에 fatal이 있으면(전송 실패) 그 선만 실패로 적지 않고 전체를 멈춘다.
 import { composeFlat } from './flat.js'
 
 // 넥 너비는 12mm 넘게 다를 때만 고친다: 목옆점은 얕은 곡선 끝이라 합성 정답에서도 +3~10mm로 읽힌다(그 안의 차이는 측정 오차와 구분되지 않음)
@@ -175,7 +176,7 @@ export async function photoCopy(io, q) {
       }
       push({ key, name, handle: hid, status: stopped ? 'stopped' : moved ? 'applied' : 'failed', fromMm: r1(from), wantMm: r1(want), gotMm: r1(cur), diffMm: r1(cur - want), unit, label,
         ...(stopped ? { stopped: { kind: stopped.kind, check: stopped.check, reason: stopped.reason } } : {}), ...(ask && !moved ? { text: ask } : {}) })
-    } catch (e) { push({ key, name, status: 'failed', wantMm: r1(want), unit, text: `계산되지 않음(${e.message})` }) }
+    } catch (e) { if (e?.fatal) throw e; push({ key, name, status: 'failed', wantMm: r1(want), unit, text: `계산되지 않음(${e.message})` }) } // P 12/15: 전송 실패(서버 재시작 · 연결 끊김)는 선 하나의 실패가 아니라 전체를 멈춘다(뒤 선들이 줄줄이 '계산되지 않음'이 되지 않게)
   }
   for (let i = 0; i < plan.length; i++) await runStep(plan[i], i + 1)
   // 다른 선이 따라온 뒤에는 통과할 수 있다(예: 가슴만 먼저 넓히면 진동 단차가 생기지만 어깨 · 진동을 고친 뒤에는 괜찮다) → 검증기 때문에 멈춘 선만 두 번까지 다시 한다
