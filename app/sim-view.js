@@ -7,6 +7,10 @@ import { CONFIG } from '/engine/sim/run.mjs'
 import { createTrim, wovenNormalMap, wovenUV, WOVEN, TRIM } from '/app/sim-trim.js'
 import { vertexStrain, topRegions, strainColors, strainLimit } from '/app/strain-map.js'
 import { smoothSurface, edgeBand, seamField, knitNormalMap, knitUV, KNIT, patchSeamShader, RPLUS } from '/app/render-plus.js'
+import { storeKey, getMem, getStored, putStored, lead as storeLead, join as storeJoin, takeWorker } from '/app/sim-store.js'   // S(12/15): 같은 시뮬 입력은 한 번만 계산(작업실 ↔ 실루엣 · 새로고침)
+// S(12/15) 빠른 계산(engine/sim/worker.mjs fastLoop): 60fps에 맞춰 기다리지 않고 쉬지 않고 계산(결과 비트 동일). 화면에 보내는 간격(ms): 실루엣 33 · 작업실(hold, 계산 중 숨김) 150.
+//   끄기: ?simfast=0 · window.__simFast = false → 예전 60fps 실시간 재생
+const fastOn = () => { try { if (window.__simFast === false) return false; return new URLSearchParams(location.search).get('simfast') !== '0' } catch { return true } }
 
 // 화면 1203-1(작업대 3D): opts.hold = 새 계산이 끝날 때까지 이전 정착 결과를 그대로 보인다(info.stale = 지금 보이는 것이 옛 결과). 기본(실루엣 화면)은 예전과 같다
 // P3(12/10) 원단 칩(F)별 표현 → P3b 재작업: 노멀·거칠기만 바꾼 1차 값은 전신 거리에서 차이가 안 보였다(웨일 1mm = 전신에서 0.4px, 실제 옷도 그 거리에서 결은 안 보인다).
@@ -42,16 +46,25 @@ export function createSimView(scene, onEvent, { hold = false, p3 = null } = {}) 
 
   function ensureWorker() {
     if (worker) return worker
-    worker = new Worker('/engine/sim/worker.mjs', { type: 'module' })
-    worker.onmessage = (e) => handle(e.data)
+    worker = takeWorker()   // S: 미리 띄워 둔 워커(모듈을 이미 받음)가 있으면 그것
+    // S(12/15): 실루엣(hold 아님)은 워커 프레임을 받은 즉시 그리지 않고 다음 화면 프레임(rAF)에 마지막 한 장만 그린다.
+    //   그리는 비용(세분화 · 띠 · 박음질 층)이 프레임 간격보다 길면 메시지가 밀려 화면이 계산보다 점점 늦어졌다(느린 PC). 끝('done') 전에는 남은 한 장을 먼저 그린다(마지막 위치 그대로)
+    worker.onmessage = (e) => {
+      const m = e.data
+      if (m.type === 'frame' && !hold && m.id === seq && m.phase !== 'place') { const had = pendFrame; pendFrame = m; if (!had) pendRaf = requestAnimationFrame(flushFrame); return }
+      flushFrame(); handle(m)
+    }
     worker.onerror = (e) => { console.error('시뮬 워커 오류', e.message); info.phase = 'failed'; emit({ error: e.message }) }
     return worker
   }
+  let pendFrame = null, pendRaf = 0
+  function flushFrame() { cancelAnimationFrame(pendRaf); const m = pendFrame; pendFrame = null; if (m) handle(m) }
   // 워커 메시지와 미리 계산한 결과(startCached)가 같은 길로 들어온다
   function handle(m) {
       if (m.id !== seq) return // 이전 계산의 늦은 메시지
       if (m.type === 'arm-miss') { const f = liveSrc?.miss; liveSrc = null; f?.(); return }   // D1: 워커에 이어 쓸 run이 없음 → 부른 쪽이 처음부터 계산
       if (m.type === 'mesh') {
+        if (lead && lead.id === m.id) lead.mesh = { n: m.n, tris: m.tris, pieceOf: m.pieceOf, pieces: m.pieces, stats: m.stats, weld: m.weld, weldSign: m.weldSign, side: m.side }
         disposeMesh(); armPos = null
         geo = new THREE.BufferGeometry()
         geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(m.n * 3), 3).setUsage(THREE.DynamicDrawUsage))
@@ -121,6 +134,7 @@ export function createSimView(scene, onEvent, { hold = false, p3 = null } = {}) 
         buildHl()
       } else if (m.type === 'frame' && geo) {
         rawPos = m.pos
+        if (lead && lead.id === m.id) lead.h.progress({ phase: m.phase, progress: m.progress, simTime: m.simTime, gauge: m.gauge })
         if (m.armDeg != null) info.arm = { deg: m.armDeg, to: m.armTo, exact: Math.abs(m.armDeg - m.armTo) < 1e-6 }   // N3 포즈 실시간 계산(워커 config.armLower): 지금 팔 각도 → 아바타가 같은 각도로
         // hold: 계산 중인 메쉬는 숨긴 채 그리는 메쉬를 매 프레임 갱신하지 않는다(화면 스레드를 2D 조작에 남긴다). 마지막 위치만 들고 있다가 끝날 때 한 번 반영.
         // 그동안 보이는 것 = 이전 결과(있으면) 또는 빠른 실루엣(app/silhouette.js, hasFrames가 false인 동안)
@@ -137,6 +151,10 @@ export function createSimView(scene, onEvent, { hold = false, p3 = null } = {}) 
         info.pose = m.pose ?? m.gauge?.pose ?? null   // N3 포즈 판정(실시간 = 워커 계산 · 캐시 = 저장값)
         if (liveSrc && liveSrc.id === m.id) liveSrc.ok = m.phase === 'done' && !m.stalled   // D1: 실시간 결과 — 팔만 다시 옮길 수 있음
         info.done = true; info.phase = m.phase; info.metrics = m.metrics; info.settleSec = m.settleSec; info.settled = m.settled; info.stalled = !!m.stalled; info.sewSec = m.sewSec ?? info.gauge?.sewSec ?? null; if (m.gauge) info.gauge = m.gauge
+        if (lead && lead.id === m.id) {   // S: 끝난 계산을 저장소에(기다리던 다른 칸도 이 결과로)
+          const L = lead; lead = null
+          if (m.phase === 'done' && L.mesh && rawPos) { const { type: _t, id: _i, ...done } = m; putStored(L.key, { mesh: L.mesh, pos: Float32Array.from(rawPos), done }) } else L.h.abort()
+        }
         info.doneMsg = { inputHash: m.inputHash || null, phase: m.phase, settled: m.settled, stalled: m.stalled, settleSec: m.settleSec, sew: m.sew || null, metrics: m.metrics, cloth: rawPos ? { positions: rawPos } : null } // toile 입력(engine/verify/toile.mjs simResultFromDone). 캐시에 해시가 없으면(옛 엔진 결과) null → '판정 못 함'
         emit({ finished: true })
         applyStrain()
@@ -554,19 +572,63 @@ export function createSimView(scene, onEvent, { hold = false, p3 = null } = {}) 
     const step = (now) => { const k = Math.min(1, (now - t0) / dur); put(k < 1 ? 1 - (1 - k) ** 2 : 1); redraw?.(); if (k < 1) colorAnim = requestAnimationFrame(step) }
     colorAnim = requestAnimationFrame(step)
   }
+  // ---- S(12/15) 결과 저장소(app/sim-store.js) ----
+  //   lead = 이 칸이 계산을 맡은 저장소 항목 { id, key, h, mesh } · follow = 다른 칸이 계산 중인 같은 입력을 기다리는 중
+  let lead = null, follow = null
+  const me = {}
+  function dropStore() {   // 새 계산 · 캐시 재생 · 멈춤: 맡은 계산이 아직이면 저장소에서 내려놓는다(기다리던 칸은 스스로 계산)
+    if (lead) { lead.h.abort(); lead = null }
+    if (follow) { follow.off(); follow = null }
+  }
+  function runWorker(id, garment, body, config, key) {
+    if (seq !== id) return
+    const w = ensureWorker()
+    const h = key ? storeLead(key, me) : null
+    lead = h ? { id, key, h, mesh: null } : null
+    const fast = fastOn() ? (hold ? 150 : 33) : 0
+    w.postMessage({ type: 'start', id, garment, body, config, ...(fast ? { fast } : {}) })
+  }
+  /** 저장된 결과 재생: 워커 메시지와 같은 순서(메쉬 → 마지막 위치 → 끝)로 넣는다. 계산 없음 */
+  function playStored(id, r) {
+    if (seq !== id) return
+    const mm = r.mesh, d = r.done
+    info.stored = true
+    liveSrc = { id, ok: false, stored: true }
+    handle({ type: 'mesh', id, n: mm.n, tris: mm.tris, pieceOf: mm.pieceOf, pieces: mm.pieces, stats: mm.stats, weld: mm.weld, weldSign: mm.weldSign, side: mm.side })
+    handle({ type: 'frame', id, phase: d.phase === 'done' ? 'settle' : d.phase, progress: d.gauge?.settled ? 1 : 0.99, simTime: (d.sewSec || 0) + (d.settleSec || 0), gauge: { ...(d.gauge || {}), stored: true }, pos: Float32Array.from(r.pos) })
+    handle({ ...d, type: 'done', id, gauge: { ...(d.gauge || {}), stored: true } })
+  }
+  function followProg(id, ev) {
+    if (seq !== id || info.done) return
+    info.phase = ev.phase; info.progress = ev.progress; info.simTime = ev.simTime; if (ev.gauge) info.gauge = { ...ev.gauge, joined: true }
+    emit()
+  }
   return {
     info,
     start(garment, body, config) {
-      const w = ensureWorker()
+      worker?.postMessage({ type: 'stop' })
+      dropStore()
       holdPrev()
       gar = garment; meshH = config?.h ?? CONFIG.h
-      seq++; info.id = seq; info.phase = 'place'; info.progress = 0; info.simTime = 0; info.hasFrames = false; info.done = false; info.metrics = null; info.cached = false; info.arm = null; newRun()
-      w.postMessage({ type: 'start', id: seq, garment, body, config }); liveSrc = { id: seq, ok: false }; armPos = null
+      seq++; const id = seq; info.id = id; info.phase = 'place'; info.progress = 0; info.simTime = 0; info.hasFrames = false; info.done = false; info.metrics = null; info.cached = false; info.stored = false; info.arm = null; newRun()
+      liveSrc = { id, ok: false }; armPos = null
       emit({ started: true })
+      // S: 같은 입력의 결과가 있으면 재생, 다른 칸이 계산 중이면 그 결과를 기다림, 없으면 워커로 계산(맡음)
+      const key = storeKey(garment, body, config)
+      if (!key) return runWorker(id, garment, body, config, null)
+      const m = getMem(key); if (m) return playStored(id, m)
+      getStored(key).then((r) => {
+        if (seq !== id) return
+        if (r) return playStored(id, r)
+        const j = storeJoin(key, me, (ev) => followProg(id, ev))
+        if (!j) return runWorker(id, garment, body, config, key)
+        follow = j
+        j.promise.then((r2) => { j.off(); if (follow === j) follow = null; if (seq !== id) return; if (r2) playStored(id, r2); else runWorker(id, garment, body, config, key) })
+      }, () => { if (seq === id) runWorker(id, garment, body, config, key) })
     },
     /** D1 실시간 포즈 → 포즈(표준 아닌 패턴): 워커의 끝난 run에서 팔만 지금 각도 → toDeg(봉제 · 처음 정착 다시 안 함). 못 하면 false. 워커에 run이 없으면 onMiss() */
     moveLive(toDeg, durSec, onMiss) {
-      if (!worker || hold || !liveSrc?.ok || liveSrc.id !== info.id || !info.done || !geo) return false
+      if (!worker || hold || !liveSrc?.ok || liveSrc.stored || liveSrc.id !== info.id || !info.done || !geo) return false   // S: 저장 결과 재생은 워커에 이어 쓸 run이 없다
       seq++; const id = seq; liveSrc = { id, ok: false, miss: onMiss }
       info.id = id; info.done = false; info.phase = 'lower'; info.progress = 0; info.cached = false; info.rewind = false; info.pose = null; info.doneMsg = null; info.stale = false
       info.arm = { deg: info.arm?.deg ?? 35, to: toDeg, exact: false }
@@ -588,6 +650,7 @@ export function createSimView(scene, onEvent, { hold = false, p3 = null } = {}) 
     // info.arm = { deg, to, exact } — 지금 그린 천의 팔 각도(app/silhouette.js가 아바타 팔을 같은 각도로). opts 없거나 arm 없는 캐시는 아래 예전 경로 그대로
     // P4b 7: opts.dress = { meta, data, live } 입히기 재생(실제 궤적). 있으면 먼저 재생하고 끝 위치(= 캐시 정착 위치)에서 예전 경로로 이어진다. 없으면 예전과 한 글자도 같은 경로
     startCached(c, garment = null, opts = null) {
+      dropStore(); info.stored = false
       if (opts?.arm && c.arm && c.preLower) return startArm(c, garment, opts.dress || null)
       worker?.postMessage({ type: 'stop' })
       holdPrev()
@@ -625,7 +688,7 @@ export function createSimView(scene, onEvent, { hold = false, p3 = null } = {}) 
     switchArm, prepArm(c) { if (c?.arm?.track) armTrack(c) }, get armNow() { return armPos ? { deg: armPos.c.arm?.toDeg ?? null, t: armPos.t, pose: armPos.c.pose ?? 'base' } : null }, // D1 포즈 → 포즈 빠른 전환(app/silhouette.js setPose) · 검사용
     setColors, // P2 원단 컬러 · 스티치 색(app/silhouette.js ← app/color-state.js)
     get colorInfo() { const t = colorTargets(); return { want: !!colorWant, mat: mat ? { color: '#' + mat.color.getHexString(), sheen: '#' + mat.sheenColor.getHexString() } : null, stitch: t.find((x) => x.k === 'stitch') ? '#' + t.find((x) => x.k === 'stitch').m.color.getHexString() : null } }, // 검사용
-    stop() { seq++; worker?.postMessage({ type: 'stop' }); info.hasFrames = false; info.arm = null; info.phase = 'idle'; if (mesh) mesh.visible = false; emit() },
+    stop() { seq++; dropStore(); worker?.postMessage({ type: 'stop' }); info.hasFrames = false; info.arm = null; info.phase = 'idle'; if (mesh) mesh.visible = false; emit() },
     setVisible(v) { visible = v; if (prev) prev.mesh.visible = v; if (mesh) mesh.visible = v && info.hasFrames && !prev },
     get hasFrames() { return info.hasFrames || !!prev },
     /** N1: 변 id 정규식 목록(null = 끔). 지금 계산 중인(또는 끝난) 메쉬에 그린다 */
@@ -645,6 +708,6 @@ export function createSimView(scene, onEvent, { hold = false, p3 = null } = {}) 
     get clothPos() { return geo?.attributes.position.array ?? null }, // 검사용(test/arm-low-view.mjs: 그린 천 위치, 솔기 잇기·띄우기 뒤)
     get clothNrm() { return geo?.attributes.normal && outSign ? { n: geo.attributes.normal.array, outSign } : null }, // 검사용: 천 법선 · 바깥 부호
     get renderMesh() { return surf && { n: surf.n, nv: surf.nv, tris: surf.geo.index.count / 3, band: band?.quads ?? 0, frames: rstat.frames, updMs: +rstat.ms.toFixed(2), updMaxMs: +rstat.maxMs.toFixed(2) } }, // 검사용(test/render-plus.mjs)
-    dispose() { tw?.terminate(); tw = null; worker?.terminate(); worker = null; disposeMesh(); if (prev) { disposeSet(prev); prev = null } },
+    dispose() { dropStore(); tw?.terminate(); tw = null; worker?.terminate(); worker = null; disposeMesh(); if (prev) { disposeSet(prev); prev = null } },
   }
 }

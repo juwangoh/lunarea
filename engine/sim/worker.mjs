@@ -29,6 +29,7 @@ self.onmessage = (e) => {
   self.postMessage({ type: 'mesh', id: m.id, tris: mesh.tris, pieceOf: mesh.pieceOf, pieces: mesh.pieces.map((p) => ({ id: p.id, v0: p.v0, nv: p.nv })), n: mesh.n, stats: mesh.stats, buildMs: performance.now() - t0, weld, weldSign, side: Int8Array.from(side) })
   const first = run.positions()
   self.postMessage({ type: 'frame', id: m.id, phase: 'place', progress: 0, simTime: 0, pos: first }, [first.buffer])
+  if (m.fast) return fastLoop(m, run, token)
   let next = performance.now() + FRAME_MS
   const tick = () => {
     if (cur !== token) return
@@ -49,6 +50,34 @@ self.onmessage = (e) => {
     setTimeout(tick, Math.max(0, next - performance.now()))
   }
   setTimeout(tick, FRAME_MS)
+}
+
+// S(12/15) 빠른 계산: 60fps 맞춤(계산이 빠르면 기다림) 없이 run.frame()을 쉬지 않고 부른다. frame() 순서가 같아 결과는 맞춤 경로와 비트 동일(E2 poseBg와 같은 원리).
+//   화면에 보내는 위치는 m.fast(ms)마다 그때의 마지막 한 장만(작업실 hold는 어차피 숨김 · 실루엣은 그리는 비용만큼만) + 끝 프레임은 반드시 보낸 뒤 'done'.
+//   한 묶음 계산 뒤 setTimeout(0)으로 쉬어 'stop'(다른 패턴 · 화면 이동) 메시지를 받는다.
+function fastLoop(m, run, token) {
+  const every = Math.max(8, +m.fast || 33), slice = Math.min(every, 50)
+  let lastPost = performance.now()
+  const post = () => {
+    const pos = run.positions()
+    self.postMessage({ type: 'frame', id: m.id, phase: run.phase, progress: run.progress, simTime: run.simTime, gauge: { ...run.gauge }, pos, ...(m.config?.armLower ? { armDeg: (run.collider.armAngle * 180) / Math.PI, armTo: m.config.armLower.toDeg } : {}) }, [pos.buffer])
+  }
+  const chunk = () => {
+    if (cur !== token) return
+    const t0 = performance.now()
+    while (!run.done && performance.now() - t0 < slice) run.frame()
+    const now = performance.now()
+    if (run.done || now - lastPost >= every) { post(); lastPost = now }
+    if (run.done) return finish(m, run)
+    setTimeout(chunk, 0)
+  }
+  setTimeout(chunk, 0)
+}
+function finish(m, run) {
+  let pose
+  if (m.config?.armLower) { try { const cx = (P) => countCrossings(run.mesh, P)?.count ?? null, me = run.cloth.metrics(); pose = { deg: m.config.armLower.toDeg, lowerSec: run.lowerSec ?? null, settled: !!run.lowerSettled, pen: me.penetrating, cross: cx(Float32Array.from(run.cloth.X)), cross35: run.preLower ? cx(run.preLower.pos) : null } } catch { pose = { deg: m.config.armLower.toDeg, settled: !!run.lowerSettled } } }
+  self.postMessage({ type: 'done', id: m.id, phase: run.phase, settled: m.config?.armLower ? !!(run.settled && run.lowerSettled) : run.settled, pose, stalled: !!run.stalled, inputHash: hashOf(m), settleSec: run.settleSec, sewSec: run.sewSec, gauge: { ...run.gauge }, sew: run.sewMetrics, metrics: run.cloth.metrics(), times: run.times, fast: true })
+  if (run.phase === 'done' && !run.stalled) last = { run, m, hash: hashOf(m) }
 }
 
 // D1(12/11) 실시간 포즈 → 포즈(표준 아닌 패턴): 끝난 run에서 팔만 지금 각도 → toDeg로 옮기고 다시 정착(run.mjs moveArm). 배치 · 봉제 · 처음 정착은 다시 돌리지 않는다.

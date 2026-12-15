@@ -33,8 +33,7 @@ const SAMPLES = [
     chart: '사이즈\t총장\t가슴단면\t소매길이\nM\t71\t48\t59' },
   { id: 'shirt-stripe', item: 'shirt', name: '스트라이프 반소매 셔츠', sub: '실물 · 펼침', front: '/app/photo/samples/shirt-real-stripe-front.jpg', mode: 'flat', lengthCm: 78,
     chart: '사이즈\t총장\t가슴단면\t소매길이\nM\t78\t58\t25' },
-  { id: 'shirt-red', item: 'shirt', name: '레드 레귤러핏 셔츠', sub: '실물 · 펼침', front: '/app/photo/samples/shirt-real-red-front.jpg', mode: 'flat', lengthCm: 67,
-    chart: '사이즈\t총장\t가슴단면\nM\t67\t53' },
+  // 12/15 레드 셔츠 카드 뺌(겹쳐 보기 소매 이탈·실패 3, 사용자 결정)
 ]
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 const cm = (mm) => (mm / 10).toFixed(1)

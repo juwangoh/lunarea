@@ -378,6 +378,7 @@ export function createWorkbench(d) {
   }
   async function ensure3d() {
     if (s3 || s3fail || !open3d) return
+    const cap = $('#w3dCap'); if (cap && !cap.textContent) cap.textContent = '3D 준비 중'   // S(12/15): 3D 모듈 · 아바타를 받는 동안 빈 칸으로 두지 않는다(받으면 simUi가 '빠른 미리보기 · 계산 중 %'로 바꿈)
     try {
       const mod = await import('/app/silhouette.js')
       if (s3) return

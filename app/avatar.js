@@ -353,6 +353,7 @@ function vertexNormals(P, I, N) {
 
 // ---- 브라우저에서 GLB 읽기(실패하면 엔진 마네킹 그대로 = 대체). 주소 ?avatar=engine 이면 읽지 않음, ?avatar=missing 은 없는 경로(대체 시험) ----
 export const REAL_STATE = { status: 'off', ids: [], ms: 0, error: null }
+const AVATAR_WAIT = 1500   // S(12/15) ms: 3D 칸을 만들기 전 사실적 아바타를 기다리는 최대 시간(예전 5000)
 export async function loadRealAvatars(ids = ['designer-m', 'designer-f'], base = '/app/media/avatar/') {
   const t0 = performance.now()
   REAL_STATE.status = 'loading'
@@ -377,7 +378,11 @@ export async function loadRealAvatars(ids = ['designer-m', 'designer-f'], base =
   }
   return REAL_STATE
 }
+/** S(12/15): 사실적 아바타 읽기가 끝나면(성공 · 실패) 풀린다. 브라우저 밖 · ?avatar=engine이면 바로 */
+export let REAL_READY = Promise.resolve(REAL_STATE)
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   const q = new URLSearchParams(location.search).get('avatar')
-  if (q !== 'engine') await Promise.race([loadRealAvatars(undefined, q === 'missing' ? '/app/media/avatar-missing/' : undefined), new Promise((ok) => setTimeout(ok, 5000))])
+  // S(12/15): 예전에는 GLB 두 개(6.4MB)를 최대 5초 기다린 뒤에야 3D 칸이 생겼다(웹 첫 방문 = 빈 검은 칸 약 6초). 이제 짧게만(AVATAR_WAIT) 기다리고,
+  //   늦으면 엔진 마네킹으로 먼저 그린 뒤 다 받으면 app/silhouette.js가 몸만 사실적 아바타로 바꾼다(REAL_READY). 미리 받기(app.js 3D 미리 준비)로 보통은 이미 받아 둔 상태
+  if (q !== 'engine') { REAL_READY = loadRealAvatars(undefined, q === 'missing' ? '/app/media/avatar-missing/' : undefined); await Promise.race([REAL_READY, new Promise((ok) => setTimeout(ok, AVATAR_WAIT))]) }
 }

@@ -7,7 +7,7 @@ import { mountStrain } from '/app/strain-map.js' // L1 장력 맵(12/9): 3D 칸 
 import { simProxy } from '/engine/draft/shirt/sim-proxy.mjs'
 import { createAO, AO } from '/app/render-ao.js'
 import { P3_ON, createStudio, savedLight } from '/app/studio.js' // P3 스튜디오 무대 · 환경맵(12/10). ?p3=0이면 예전 그대로
-import { buildAvatar, buildAvatarReady, poseArms, AVATAR } from '/app/avatar.js'
+import { buildAvatar, buildAvatarReady, poseArms, AVATAR, REAL_READY, realAvatarFor } from '/app/avatar.js'
 import { makeSection, sectionPoint, armSpec, armFrame, armPoint, landmarks, clamp } from '/engine/body/build.mjs'
 
 const TAU = Math.PI * 2
@@ -145,7 +145,7 @@ function bodyGroup(body) {
   geo.setAttribute('position', new THREE.BufferAttribute(av.positions, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(av.normals, 3)); geo.setIndex(new THREE.BufferAttribute(av.indices, 1))
   const grp = new THREE.Group()
   grp.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: av.real ? STAGE.bodyReal : STAGE.body, roughness: STAGE.bodyRough, metalness: 0, transparent: true, opacity: 1 })))
-  grp.userData.info = av.info
+  grp.userData.info = av.info; grp.userData.real = !!av.real
   return grp
 }
 // 바닥: 텍스처 없는 방사형 그라디언트 평면 한 장. 발밑 빛 웅덩이 위에 접지 그림자(두 발 + 몸)를 얹는다.
@@ -773,6 +773,8 @@ export function createSilhouette(el, { tab: liveTab = 'sil', hold = false, lazy 
   const draw = () => { renderer.render(scene, camera); ao.apply() }
   renderer.setAnimationLoop(() => { if (document.body.dataset.tab !== liveTab || document.body.classList.contains('tx') || !el.clientWidth) return; const fading = fades.length > 0; tick(); let moved = controls.update(); if (studio?.follow(camera.position, controls.target)) moved = true; if (lazy && !moved && !fading && dirty <= 0) return; dirty--; draw() })
   setView('front')
+  // S(12/15): 사실적 아바타가 3D 칸을 만든 뒤에 도착하면(웹 첫 방문) 엔진 마네킹으로 그려 둔 몸만 바꾼다(같은 몸 · 시뮬 그대로, 300ms 크로스페이드)
+  REAL_READY.then(() => { if (cur.bodyG && !cur.bodyG.userData.real && last && realAvatarFor(last.body)) { cur.bodyId = null; update(last) } }).catch(() => {})
   return {
     update, setView, resize,
     prewarm(body) { buildAvatar(body) }, // 다른 몸의 전신 메쉬를 미리 만들어 둔다(약 0.4초, 한 번만)

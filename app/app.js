@@ -152,6 +152,14 @@ function topBar() {
   renderChip()
 }
 const entryLine = (t) => (t === 'start' ? (isShirt() ? lines.shirt.step : lines.step)[wiz.step] : t === 'sil' && isShirtView() ? lines.shirt.sil : lines.enter[t])
+// S(12/15) 3D 미리 준비: 웹(Render)은 모듈마다 왕복 약 0.2초 + 아바타 GLB 6.4MB라 작업실 3D 칸이 처음 그려지기까지 약 9초 비어 있었다.
+//   시작 화면 · 다른 화면에 들어오면(메인은 첫 화면이 다 뜬 뒤 쉴 때) silhouette.js(three · 아바타)를 import하고 시뮬 워커 하나를 미리 띄워 모듈을 받아 둔다. 실패해도 조용히(쓸 때 다시)
+let warm3d = null
+function prewarm3d() {
+  if (warm3d) return
+  warm3d = Promise.all([import('/app/silhouette.js'), import('/app/sim-store.js').then((m) => m.warmWorker())]).catch((e) => { warm3d = null; console.warn('[3D 미리 준비]', e?.message || e) })
+}
+{ const later = () => setTimeout(() => (window.requestIdleCallback || setTimeout)(() => prewarm3d()), 4000); if (document.readyState === 'complete') later(); else addEventListener('load', later, { once: true }) }
 function setTab(t, { quiet = false, instant = false } = {}) {
   if (stepPend && t !== 'work') commitStep()   // 스테퍼 미리보기가 남아 있으면 화면을 떠나기 전에 확정
   if (wb.dragging && t !== 'work') wb.cancel()   // 끌던 핸들은 놓지 않았으면 취소
@@ -165,6 +173,7 @@ function setTab(t, { quiet = false, instant = false } = {}) {
     closeMenu()
     topBar()
     navSync()   // 12/14 U1: 브라우저 뒤로 · 앞으로 · 새로고침이 화면 단위로 따라오게
+    if (t !== 'main') prewarm3d()   // S(12/15): 3D(작업실 칸 · 실루엣)에 필요한 모듈 · 아바타 · 시뮬 워커를 미리
     if (t === 'main') { const cur = TAB_NODE[lastTab]; $$('.node').forEach((n) => n.classList.toggle('on', n.dataset.node === cur)); return }
     if (t !== 'sil' && sil?.tensionOn) tenSet(false)   // P4b 8: 실루엣을 떠나면 텐션 보기 끔(커서 · 끌기 상태가 남지 않게)
     if (t === 'sil') ensureSil().then(() => { renderSil(); sil?.resize() })   // 셔츠도 3D(시뮬 A단계, garment.sim)
