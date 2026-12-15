@@ -1,0 +1,4 @@
+# Render free instance sleeps after 15 min idle; ping every 10 min.
+name: keep-alive
+on: {schedule: [{cron: '*/10 * * * *'}], workflow_dispatch: {}}
+jobs: {ping: {runs-on: ubuntu-latest, timeout-minutes: 3, steps: [{run: 'curl -fsS -o /dev/null -m 90 --retry 2 https://lunarea.onrender.com/'}]}}
