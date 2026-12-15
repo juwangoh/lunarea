@@ -1,4 +1,4 @@
-import { Design } from '@freesewing/core'
+import { Design } from '../../../vendor/freesewing.mjs'
 import { front, back } from './body.mjs'
 import { sleeve } from './sleeve.mjs'
 import { neckband } from './neckband.mjs'

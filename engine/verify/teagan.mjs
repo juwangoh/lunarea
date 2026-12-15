@@ -1,8 +1,8 @@
 // Teagan 교차 비교(Node 전용, @freesewing/teagan 필요). test/accuracy-probe.mjs teagan(true)에서 옮김.
 // 기준점: Teagan 옷 위의 실제 목옆점(points.neck). Brian hps 선은 그보다 약 10.5mm 위라서 기준으로 쓰면 전체가 어긋난다(accuracy-01 3-3).
 // 비용: 가슴 역산(이분 탐색 30회 × 제도) 때문에 수십~수백 ms. 기본 꺼짐, verify(g, { refs: { teagan: await teaganCompare(...) } })로 넘긴다.
-import { Teagan } from '@freesewing/teagan'
-import { cisMaleAdult } from '@freesewing/models'
+import { Teagan } from '../../vendor/freesewing.mjs'
+import { cisMaleAdult } from '../../vendor/freesewing.mjs'
 import { sampleEdges } from '../draft/sa.mjs'
 import { distToPolyline } from './geometry.mjs'
 

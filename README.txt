@@ -6,8 +6,9 @@ LUNAREA — 옷 실측으로 패턴을 만들고, 고치고, 검증하는 패턴
 
 [설치]  이 폴더(package.json이 있는 곳)에서
   npm install
-  * 패키지를 인터넷에서 받습니다. 인터넷이 없는 PC라면 인터넷이 되는 곳에서
-    먼저 npm install을 해 두고 node_modules 폴더째 옮겨 주세요.
+  * 인터넷 없이 됩니다. 필요한 라이브러리는 vendor/ 폴더(서버)와 app/vendor/ 폴더(화면 three.js)에
+    미리 들어 있어 내려받을 것이 없습니다(dependencies 비어 있음, node_modules가 생기지 않아도 정상).
+    묶인 라이브러리 목록·라이선스: vendor/licenses/
 
 [실행]
   npm start -- --port 6964        (포트를 직접 지정)
@@ -34,6 +35,6 @@ LUNAREA — 옷 실측으로 패턴을 만들고, 고치고, 검증하는 패턴
 - 저장 기록은 state 폴더에 쌓입니다. 지우면 처음 상태로 돌아갑니다.
 
 [웹 호스팅(Render 등)]
-  render.yaml + Dockerfile 포함: Node 22 + Chromium(인쇄 묶음 PDF용), npm ci --omit=dev, npm start,
+  render.yaml + Dockerfile 포함: Node 22 + Chromium(인쇄 묶음 PDF용), npm ci --omit=dev(받을 패키지 없음), npm start,
   HOST=0.0.0.0. 호스팅이 정해 주는 PORT를 자동으로 받습니다.
   웹 버전은 모든 방문자가 저장 기록(state) 하나를 함께 쓰고, 재시작하면 비워집니다.

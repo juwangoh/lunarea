@@ -34,7 +34,7 @@ export function printHtml(garment, tp, { mode = 'bundle', fontBase = FONT_BASE, 
 
 export async function htmlToPdf(html) {
   if (!CHROME || !fs.existsSync(CHROME)) throw new Error('PDF를 만들 Chrome 또는 Edge를 찾지 못했습니다. Chrome·Edge를 설치하거나 환경 변수 CHROME_PATH에 브라우저 실행 파일 경로를 적어 주세요. (DXF·SVG 출력과 나머지 기능은 그대로 쓸 수 있습니다)')
-  const puppeteer = (await import('puppeteer-core')).default
+  const puppeteer = (await import('../../vendor/puppeteer-core.mjs')).default
   const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox', '--allow-file-access-from-files', '--disable-dev-shm-usage', '--disable-gpu'] }) // 12/15 W: dev-shm·gpu 끔 = 컨테이너(/dev/shm 작음·GPU 없음)에서도 뜨게. 맥 결과 동일
   try {
     const page = await browser.newPage()
