@@ -23,7 +23,10 @@ import { garmentToDxf } from '../engine/export/dxf.mjs' // AAMA 스타일 DXF(R1
 import { exportGarment, svgWithParts, trimPiecesEnvOn } from '../engine/parts/pieces.mjs' // 12/14 T1: 부자재 패턴 조각 · 몸판 자리 표시를 출력에(끄기: ?trimpieces=0 · 쿠키 trimpieces=0 · LUNAREA_TRIMPIECES=0)
 import { seamAllowanceOutline, sampleEdges } from '../engine/draft/sa.mjs'
 import { brandOf, brandHead } from '../engine/draft/brand.mjs' // 12/14 B1: 출력 머리말 서비스 브랜드(?brand=papaya). 없으면 lunarea = 예전 바이트 · 파일 이름
-import { rangeFor } from '../engine/verify/range-cache.mjs' // V0 체형 스윕(Node fs) — 패턴 입력 해시로 캐시
+import { rangeFor } from '../engine/verify/range-cache.mjs' // V0 체형 스윕 — 패턴 입력 해시로 캐시
+import { gradeCalc, brandsCalc, verifyAllCalc } from '../engine/calc/api.mjs' // Q 12/15: 그레이딩 · 브랜드 비교 · 검증 보고서 = 브라우저 계산(app/calc-worker.js)과 같은 함수
+import { draftRec, withParts } from '../engine/calc/view.mjs'
+import crypto from 'node:crypto'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 /** 12/14 T1 스위치: 부자재 패턴 조각을 출력에 넣을지(요청 ?trimpieces=0 · 화면이 심는 쿠키 trimpieces=0 · 환경 변수 LUNAREA_TRIMPIECES=0이면 끔) */
@@ -40,7 +43,7 @@ export const HOST = process.env.HOST || '127.0.0.1' // 웹 호스팅(Render 등)
 // 12/15 N2: 작업지시서 날짜는 이 기기 날짜(한국 시각). toISOString은 UTC라 00:00~09:00에 하루 전 날짜가 찍혔다(출력 표제란 날짜와 어긋남)
 const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' }
-const PUBLIC = ['app', 'engine/draft', 'engine/body', 'engine/sim', 'engine/ir', 'engine/verify', 'engine/parts', 'engine/color', 'engine/grade', 'engine/edit', 'engine/fabric', 'engine/modify.mjs']   // engine/ir: 시뮬 워커가 SimGarment 어댑터(to-legacy.mjs)를 읽는다. engine/verify: 출처 이름표(sources.mjs)를 화면 각주가 읽는다(읽기 전용 정적 파일). P 12/15 engine/edit · engine/fabric · engine/modify.mjs(핸들 선언이 읽음): 사진 카피를 방문자 브라우저(Worker)에서 계산할 때 읽는다
+const PUBLIC = ['app', 'engine/draft', 'engine/body', 'engine/sim', 'engine/ir', 'engine/verify', 'engine/parts', 'engine/color', 'engine/grade', 'engine/edit', 'engine/fabric', 'engine/modify.mjs', 'engine/calc', 'engine/sweep', 'engine/fit', 'engine/export/dxf.mjs', 'data/fit']   // engine/ir: 시뮬 워커가 SimGarment 어댑터(to-legacy.mjs)를 읽는다. engine/verify: 출처 이름표(sources.mjs)를 화면 각주가 읽는다(읽기 전용 정적 파일). P 12/15 engine/edit · engine/fabric · engine/modify.mjs(핸들 선언이 읽음): 사진 카피를 방문자 브라우저(Worker)에서 계산할 때 읽는다. Q 12/15 engine/calc · engine/sweep(체형 스윕 몸) · engine/fit · engine/export/dxf.mjs(그레이딩 표 다각형) · data/fit(브랜드 시드): 그레이딩 · 검증을 브라우저에서 계산할 때 읽는다
 const log = (...a) => console.error('[앱 서버]', ...a)
 
 const clients = new Set()
@@ -74,7 +77,30 @@ function viewMemo(st) {
 }
 const memoView = (m, st) => { if (!m.view) { m.view = S.viewOf(st); m.stateStr = JSON.stringify(m.view) } return m.view } // 문자열을 먼저 굳혀 둔다(뒤 계산이 garment를 건드려도 /api/state 응답은 그대로)
 const viewJson = () => S.viewOf()
-const sendStr = (res, str) => { res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(str) }
+const sendStr = (res, str, code = 200) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(str) }
+// Q 12/15 무거운 읽기 계산(그레이딩 · 브랜드 비교 · 검증 보고서) 문맥: 브라우저 계산(GET /api/calc-ctx → app/calc-worker.js)과 서버가 같은 값으로 engine/calc/api.mjs를 부른다
+const calcCtx = (st, v) => ({ v, rec: S.readVersion(v), fabricId: st.fabricId, bodyId: st.bodyId, gradeSource: st.gradeSource, trimPieces: trimPiecesEnvOn() })
+// 같은 문맥 · 같은 질의면 다시 계산하지 않는다(버전 레코드는 쓰고 나면 바뀌지 않음 — 레코드 글 전체를 열쇠에 넣어 상태가 새로 시작돼 번호가 겹쳐도 섞이지 않게). 최근 32개
+const heavy = new Map()
+async function heavyMemo(kind, ctx, q, run) {
+  const key = crypto.createHash('sha1').update(JSON.stringify([kind, ctx.v, ctx.rec, ctx.fabricId ?? null, ctx.bodyId ?? null, ctx.gradeSource ?? null, ctx.trimPieces, q])).digest('hex')
+  if (heavy.has(key)) { const hit = heavy.get(key); heavy.delete(key); heavy.set(key, hit); return hit }
+  const out = await run(), hit = { code: out.code, str: JSON.stringify(out.body) }
+  heavy.set(key, hit); if (heavy.size > 32) heavy.delete(heavy.keys().next().value)
+  return hit
+}
+// 출력용 garment(화면 viewOf와 같은 garment — 비교 카드 · 처음 패턴은 그리지 않는다). Q 12/15: print · DXF · 제작 PDF가 쓰던 S.viewOf 전체 대신(결과 바이트 동일, 계산만 줄임)
+const outView = (st, v) => { const rec = S.readVersion(v), g = withParts(draftRec(rec, { svg: false, fabricId: st.fabricId, body: S.getBody(st.bodyId) }).garment, rec).garment; return { garment: g, ...(rec.parts?.length ? { parts: rec.parts } : {}) } }
+// print.pdf: Chromium을 띄우는 데 무료 서버에서 20초 넘게 걸린다 → 같은 버전 · 같은 질의 · 같은 날짜면 만든 PDF를 다시 준다(최근 6개). 같은 PDF를 동시에 두 번 만들지 않고, 서로 다른 PDF도 한 번에 하나씩(메모리 512MB 안)
+const pdfMemo = new Map(), pdfFlight = new Map()
+let pdfQueue = Promise.resolve()
+function pdfOnce(key, make) {
+  if (pdfMemo.has(key)) return Promise.resolve(pdfMemo.get(key))
+  if (pdfFlight.has(key)) return pdfFlight.get(key)
+  const p = (pdfQueue = pdfQueue.catch(() => {}).then(make)).then((c) => { pdfMemo.set(key, c); if (pdfMemo.size > 6) pdfMemo.delete(pdfMemo.keys().next().value); return c }).finally(() => pdfFlight.delete(key))
+  pdfFlight.set(key, p)
+  return p
+}
 // 화면이 다시 그릴 데이터: 변경 결과 + 새 상태
 const done = (res, r, extra = {}) => json(res, r.ok ? 200 : 200, { ok: !!r.ok, ask: r.ask, errors: r.errors, label: r.label, validation: r.validation, ...extra })
 
@@ -143,7 +169,15 @@ async function api(req, res, url) {
     const st = S.readState(), q = url.searchParams.get('v')
     const v = q == null ? st?.current : Number(q)
     if (!st || !Number.isInteger(v) || !st.versions?.some((x) => x.v === v)) return json(res, 404, { error: q == null ? '패턴이 없습니다' : `v${q} 버전이 없습니다` })
-    return json(res, 200, await verifyAllReport(st, v, null))
+    const ctx = calcCtx(st, v), hit = await heavyMemo('verify-all', ctx, null, async () => ({ code: 200, body: await verifyAllCalc(ctx, null) }))
+    return sendStr(res, hit.str, hit.code)
+  }
+  // Q 12/15 브라우저 계산 문맥(읽기 전용): ?v=N 그 버전. 그레이딩 · 브랜드 비교 · 검증 보고서를 방문자 브라우저(app/calc-worker.js)가 서버와 같은 함수(engine/calc/api.mjs)로 계산할 때 받는 값 전부
+  if (req.method === 'GET' && p === '/api/calc-ctx') {
+    const st = S.readState(), q = url.searchParams.get('v')
+    const v = q == null ? st?.current : Number(q)
+    if (!st || !Number.isInteger(v) || !st.versions?.some((x) => x.v === v)) return json(res, 404, { error: q == null ? '패턴이 없습니다' : `v${q} 버전이 없습니다` })
+    return json(res, 200, calcCtx(st, v))
   }
   if (req.method === 'GET' && p === '/api/release') {
     // 출력 전 최종 검사 결과(읽기 전용): { v, ok, sentence, reasons, warnings, request }. ?v=N 그 버전
@@ -178,7 +212,9 @@ async function api(req, res, url) {
     const st = S.readState(), q = url.searchParams.get('v')
     const v = q == null ? st?.current : Number(q)
     if (!st || !Number.isInteger(v) || !st.versions?.some((x) => x.v === v)) return json(res, 404, { error: q == null ? '패턴이 없습니다' : `v${q} 버전이 없습니다` })
-    const view = S.viewOf({ ...st, current: v }), g = view.garment
+    const pkey = p === '/api/print.pdf' ? JSON.stringify([v, S.readVersion(v), st.fabricId ?? null, st.bodyId ?? null, [...url.searchParams].sort(), trimPiecesOn(req, url), localDay()]) : null // Q 12/15: 같은 버전 · 질의 · 날짜(작업지시서 날짜)면 같은 PDF
+    if (pkey && pdfMemo.has(pkey)) { const c = pdfMemo.get(pkey); res.writeHead(200, { 'content-type': 'application/pdf', 'content-disposition': c.disp, 'cache-control': 'no-store' }); return res.end(c.buf) } // 이미 만든 PDF: 검사 · 작업지시서도 다시 만들지 않는다(같은 입력이라 결과 같음)
+    const view = outView(st, v), g = view.garment
     const meta = st.versions.find((x) => x.v === v)
     const check = { body: S.getBody(st.bodyId), parts: view.parts || [] }, rel = finalCheck(g, check)
     if (!rel.ok) return blocked(res, rel)
@@ -195,8 +231,9 @@ async function api(req, res, url) {
     const html = printDocument([...(mode === 'bundle' ? [techpackSection(tp, { brand }), ...techpackSpecSections(tp, { brand })] : []), ...printSections(g, { check })], { title: `${brandHead(brand)} ${tp.title.itemName} v${v}` })
     if (p === '/api/print.html') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }); return res.end(html) }
     const { printHtml, htmlToPdf } = await import('../engine/verify/print-pdf.mjs') // puppeteer-core는 PDF 요청 때만 불러온다
-    const pdf = await htmlToPdf(printHtml(g, tp, { mode, check, brand }))
-    res.writeHead(200, { 'content-type': 'application/pdf', 'content-disposition': `attachment; filename="${file('pdf')}"`, 'cache-control': 'no-store' })
+    const disp = `attachment; filename="${file('pdf')}"`
+    const pdf = (await pdfOnce(pkey, async () => ({ buf: await htmlToPdf(printHtml(g, tp, { mode, check, brand })), disp }))).buf
+    res.writeHead(200, { 'content-type': 'application/pdf', 'content-disposition': disp, 'cache-control': 'no-store' })
     return res.end(pdf)
   }
   // 공장·CLO·유카캐드용 DXF(읽기 전용, 상태 불변): ?v=N 그 버전 · ?size=M 글자에 적을 사이즈 · ?sa=0 시접 없는 컷선. 출력 전 최종 검사에 걸리면 422
@@ -204,7 +241,7 @@ async function api(req, res, url) {
     const st = S.readState(), q = url.searchParams.get('v')
     const v = q == null ? st?.current : Number(q)
     if (!st || !Number.isInteger(v) || !st.versions?.some((x) => x.v === v)) return json(res, 404, { error: q == null ? '패턴이 없습니다' : `v${q} 버전이 없습니다` })
-    const view = S.viewOf({ ...st, current: v }), g = view.garment
+    const view = outView(st, v), g = view.garment
     const rel = finalCheck(g, { body: S.getBody(st.bodyId), parts: view.parts || [] })
     if (!rel.ok) return blocked(res, rel)
     const out = garmentToDxf(outGarment(g, view.parts, trimPiecesOn(req, url)), { size: url.searchParams.get('size') || 'M', sa: url.searchParams.get('sa') !== '0', brand: brandQ(url) }) // 12/14 T1: 부자재 조각 · 자리 표시
@@ -217,7 +254,7 @@ async function api(req, res, url) {
     const st = S.readState(), q = url.searchParams.get('v')
     const v = q == null ? st?.current : Number(q)
     if (!st || !Number.isInteger(v) || !st.versions?.some((x) => x.v === v)) return json(res, 404, { error: q == null ? '패턴이 없습니다' : `v${q} 버전이 없습니다` })
-    const view = S.viewOf({ ...st, current: v }), g = view.garment
+    const view = outView(st, v), g = view.garment
     const rel = finalCheck(g, { body: S.getBody(st.bodyId), parts: view.parts || [] })
     if (!rel.ok) return blocked(res, rel)
     const P = await import('../engine/export/sewing-pdf.mjs')
@@ -269,31 +306,17 @@ async function api(req, res, url) {
     const st = S.readState(), q = url.searchParams.get('v')
     const v = q == null ? st?.current : Number(q)
     if (!st || !Number.isInteger(v) || !st.versions?.some((x) => x.v === v)) return json(res, 404, { error: q == null ? '패턴이 없습니다' : `v${q} 버전이 없습니다` })
-    const rec = S.readVersion(v)
-    const { gradeReport } = await import('../engine/grade/report.mjs')
-    const item = S.itemOf(rec.item)
-    // 12/6 브랜드 핏 화면: ?source=ks|<브랜드 핏 id>(편차 출처, engine/grade/source.mjs). 없으면 예전 호출 그대로(응답 바이트 동일), 모르는 id는 400
-    // 12/10 P1 '선정 = 적용': source를 주지 않았고 그 버전이 브랜드 핏을 적용한 버전(rec.fit)이면 그 브랜드가 편차 출처. 브랜드 없는 버전은 예전 호출 그대로(바이트 동일)
-    // 12/11 D2: 그레이딩 기준(state.gradeSource, 작업실 '그레이딩 기준'에서 고름)이 있으면 그 값. 'ks'면 KS. 없으면 예전 규칙(브랜드를 적용한 옛 버전이면 그 브랜드)
-    const srcQ = url.searchParams.get('source') ?? gradeSourceOf(st, rec, item)
-    const bodyQ = { body: S.getBody(st.bodyId) } // 12/11 D2 결정 17: 검증 몸 = 작업대 몸(남 기본 몸이면 gradeReport가 무시 → 예전 바이트)
-    // 12/11 N1: ?sizes=all → XS~XXL(작업실 사이즈 줄). 버전 입력에 사이즈 표시(sizeLabel)가 있으면 그 사이즈가 기준(size를 안 주면 기준 사이즈). 둘 다 없으면 예전 호출 그대로
-    const szQ = url.searchParams.get('sizes') === 'all' ? { sizes: 'all' } : {}
-    let r
-    if (srcQ == null || srcQ === '' || srcQ === 'ks') r = gradeReport(rec.input, { item, options: rec.options, size: url.searchParams.get('size') || (rec.input?.sizeLabel ? undefined : 'M'), widthCm: url.searchParams.get('width') || 150, fabricId: st.fabricId, ...szQ, ...bodyQ, ...(srcQ === 'ks' ? { source: 'ks' } : {}) })
-    else { try { r = gradeReport(rec.input, { item, options: rec.options, size: url.searchParams.get('size') || (rec.input?.sizeLabel ? undefined : 'M'), widthCm: url.searchParams.get('width') || 150, fabricId: st.fabricId, source: srcQ, ...szQ, ...bodyQ }) } catch (e) { return json(res, 400, { error: String(e.message || e) }) } }
-    return json(res, r.error ? 400 : 200, { ...r, v, ...(st.gradeSource ? { gradeSource: st.gradeSource } : {}) })
+    // 계산은 engine/calc/api.mjs gradeCalc(브라우저 계산과 같은 함수): ?source=ks|<브랜드 핏 id> · ?sizes=all(XS~XXL) · ?size · ?width. 같은 문맥 · 질의면 기억한 응답(Q 12/15)
+    const ctx = calcCtx(st, v), hit = await heavyMemo('grade', ctx, url.searchParams.toString(), () => gradeCalc(ctx, url.searchParams))
+    return sendStr(res, hit.str, hit.code)
   }
   // 12/11 N1 같은 사이즈 브랜드별 사이즈감(읽기 전용): GET /api/grade/brands?size=L[&v=N] → KS + 브랜드 6곳을 그 사이즈로 적용한 앞판 실루엣(반폭 윤곽)·가슴·총장·어깨·꼬리표·검증 실패 수. 티만
   if (req.method === 'GET' && p === '/api/grade/brands') {
     const st = S.readState(), q = url.searchParams.get('v')
     const v = q == null ? st?.current : Number(q)
     if (!st || !Number.isInteger(v) || !st.versions?.some((x) => x.v === v)) return json(res, 404, { error: q == null ? '패턴이 없습니다' : `v${q} 버전이 없습니다` })
-    const rec = S.readVersion(v)
-    if (S.itemOf(rec.item) !== 'tshirt') return json(res, 400, { error: '셔츠는 브랜드 비교가 없어요(KS 규칙만).' })
-    const { brandSizeCompare } = await import('../engine/grade/brands.mjs')
-    const body = S.getBody(st.bodyId)
-    try { return json(res, 200, { ...brandSizeCompare(rec, { size: url.searchParams.get('size') || rec.input?.sizeLabel || 'M', source: gradeSourceOf(st, rec, 'tshirt') || 'ks', body, fabricId: st.fabricId }), v }) } catch (e) { return json(res, 400, { error: String(e.message || e) }) }
+    const ctx = calcCtx(st, v), hit = await heavyMemo('brands', ctx, url.searchParams.toString(), () => brandsCalc(ctx, url.searchParams)) // Q 12/15 engine/calc/api.mjs brandsCalc(브라우저 계산과 같은 함수)
+    return sendStr(res, hit.str, hit.code)
   }
   // 12/11 D2 그레이딩 기준 고르기: POST {id: 'ks' | 브랜드 핏 id} → 상태 값(버전은 쌓지 않음). 내 기준 사이즈 패턴은 그대로, 다른 사이즈의 편차만 그 기준으로. 티만
   if (req.method === 'POST' && p === '/api/grade/source') {
@@ -362,7 +385,10 @@ async function api(req, res, url) {
     // {v?, simResult} → 같은 보고서 + V3 toile 판정(읽기 전용, 상태 불변). simResult = worker 'done' 메시지를 engine/verify/toile.mjs simResultFromDone으로 바꾼 것. 다른 패턴의 결과면 toile은 '판정 못 함'
     const st = S.readState(), v = b.v == null ? st?.current : Number(b.v)
     if (!st || !Number.isInteger(v) || !st.versions?.some((x) => x.v === v)) return json(res, 404, { error: b.v == null ? '패턴이 없습니다' : `v${b.v} 버전이 없습니다` })
-    return json(res, 200, await verifyAllReport(st, v, b.simResult || null))
+    const ctx = calcCtx(st, v), sim = b.simResult || null
+    if (sim) return json(res, 200, await verifyAllCalc(ctx, sim)) // 시뮬 결과는 요청마다 달라 기억하지 않는다
+    const hit = await heavyMemo('verify-all', ctx, null, async () => ({ code: 200, body: await verifyAllCalc(ctx, null) }))
+    return sendStr(res, hit.str, hit.code)
   }
   if (p === '/api/drag') {
     // {id, dxMm, dyMm, commit?} → 미리보기(상태 불변) 또는 확정(commit:true → applyInput으로 새 버전, 이력 '넥 너비 +2.0cm', 멈췄으면 '… (한계에서 멈춤)')
@@ -448,15 +474,6 @@ async function api(req, res, url) {
   return json(res, 404, { error: 'not found' })
 }
 
-/** /api/verify-all GET·POST 공용: 한 버전의 보고서. simResult가 있으면 V3 toile까지 */
-async function verifyAllReport(st, v, simResult) {
-  const view = S.viewOf({ ...st, current: v }), g = view.garment, item = view.item || 'tshirt', spec = await loadSpec(item), body = S.getBody(st.bodyId)
-  let range = null, rangeNote = null
-  try { range = rangeFor(g, { sex: body?.sex === 'f' ? 'f' : 'm' }) } catch (e) { rangeNote = `대기: 체형 스윕 실패(${e.message})` }
-  const parts = S.partsOf(st, v), applied = parts.length ? applyParts(g, parts) : null // 부품 규칙·부착 솔기가 make 줄에 들어간다
-  return { v, bodyId: st.bodyId, report: verifyAll(g, spec.toIR(g), { body, simResult, guards: spec.guards, handles: spec.handles, fabric: spec.fabric(g), range, rangeNote, parts: applied }) }
-}
-
 /** P 12/15 사진 카피 브라우저 계산용 문맥: 서버가 상태에서 쓰는 값 그대로(버전 · 품목 · 레코드 옵션 · 상태 원단 · 편집 층 원단 · 몸 id · 부품 유무) */
 function photoCtx(st) {
   const rec = S.readVersion(st.current), item = S.currentItem(st)
@@ -471,16 +488,41 @@ async function editCtx() {
   return { v: st.current, spec: await loadSpec(item), input: rec.input, options: rec.options, fabricId, body: S.getBody(st.bodyId) }
 }
 
-function serveStatic(res, url) {
+// Q 12/15 정적 파일 캐시(전에는 전부 no-store → 방문마다 JS 38개 + 영상 23MB를 다시 받았다):
+//   index.html(첫 화면 '/')만 no-store. 그 밖은 ETag(크기 · 수정 시각) + Last-Modified를 붙이고, 같으면 304(본문 없음).
+//   app/vendor(three · 글꼴 · freesewing 묶음) · app/media(영상 · 사진 · 시뮬 캐시) · 사진 카피 예시 = 하루 동안 다시 묻지 않음(재배포해도 하루 안에 바뀜, 그 뒤는 304).
+//   나머지(app/*.js · css · engine 모듈) = no-cache(매번 ETag로 확인 → 바뀌지 않았으면 304, 재배포하면 바로 새 파일)
+const LONG_CACHE = /^app[/\\](vendor|media)[/\\]|^app[/\\]photo[/\\]samples[/\\]/
+function serveStatic(req, res, url) {
   let rel = decodeURIComponent(url.pathname)
   if (rel === '/') rel = '/app/index.html'
   const norm = path.normalize(rel).replace(/^[/\\]+/, '')
   const full = path.join(ROOT, norm)
   const ok = PUBLIC.some((d) => full.startsWith(path.join(ROOT, d) + path.sep) || full === path.join(ROOT, d))
-  if (!ok || !fs.existsSync(full) || fs.statSync(full).isDirectory()) { res.writeHead(404); return res.end('not found') }
-  res.writeHead(200, { 'content-type': MIME[path.extname(full)] || 'application/octet-stream', 'cache-control': 'no-store' })
+  let stat = null
+  try { stat = ok ? fs.statSync(full) : null } catch { stat = null }
+  if (!stat || stat.isDirectory()) { res.writeHead(404, { 'cache-control': 'no-store' }); return res.end('not found') }
+  const type = MIME[path.extname(full)] || (full.endsWith('.mp4') ? 'video/mp4' : full.endsWith('.jpg') || full.endsWith('.jpeg') ? 'image/jpeg' : 'application/octet-stream')
+  const isIndex = norm.replace(/\\/g, '/') === 'app/index.html'
+  const head = { 'content-type': type }
+  if (isIndex) head['cache-control'] = 'no-store'
+  else {
+    const tag = `W/"${stat.size.toString(36)}-${Math.floor(stat.mtimeMs).toString(36)}"`
+    Object.assign(head, { etag: tag, 'last-modified': stat.mtime.toUTCString(), 'cache-control': LONG_CACHE.test(norm) ? 'public, max-age=86400' : 'no-cache' })
+    const inm = req.headers['if-none-match']
+    if (inm ? inm.split(/\s*,\s*/).includes(tag) : req.headers['if-modified-since'] && Date.parse(req.headers['if-modified-since']) >= Math.floor(stat.mtimeMs / 1000) * 1000) { res.writeHead(304, head); return res.end() }
+  }
   // P 12/15: 엔진 모듈의 바깥 패키지 import(@freesewing/core · 전시판 vendor 상대 경로)는 브라우저가 못 푼다(Worker는 import map도 없음) → 내줄 때만 브라우저 묶음 경로로 바꾼다. 파일은 그대로
-  if (norm.startsWith('engine') && full.endsWith('.mjs')) { const src = fs.readFileSync(full, 'utf8'); return res.end(src.includes('freesewing') ? src.replace(/from\s*(['"])(?:@freesewing\/core|(?:\.\.\/)+vendor\/freesewing\.mjs)\1/g, "from '/app/vendor/freesewing-core.mjs'") : src) }
+  if (norm.startsWith('engine') && full.endsWith('.mjs')) { const src = fs.readFileSync(full, 'utf8'); res.writeHead(200, head); return res.end(src.includes('freesewing') ? src.replace(/from\s*(['"])(?:@freesewing\/core|(?:\.\.\/)+vendor\/freesewing\.mjs)\1/g, "from '/app/vendor/freesewing-core.mjs'") : src) }
+  // 영상 등 큰 파일: 범위 요청(Range: bytes=a-b) 한 구간을 206으로(Safari는 범위 없이는 mp4를 틀지 않는다)
+  const m = !isIndex && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '')
+  if (m && (m[1] || m[2])) {
+    let a = m[1] ? Number(m[1]) : Math.max(0, stat.size - Number(m[2])), b = m[1] && m[2] ? Math.min(Number(m[2]), stat.size - 1) : stat.size - 1
+    if (!(a <= b) || a >= stat.size) { res.writeHead(416, { 'content-range': `bytes */${stat.size}` }); return res.end() }
+    res.writeHead(206, { ...head, 'accept-ranges': 'bytes', 'content-range': `bytes ${a}-${b}/${stat.size}`, 'content-length': b - a + 1 })
+    return fs.createReadStream(full, { start: a, end: b }).pipe(res)
+  }
+  res.writeHead(200, { ...head, ...(isIndex ? {} : { 'accept-ranges': 'bytes' }), 'content-length': stat.size })
   fs.createReadStream(full).pipe(res)
 }
 
@@ -499,7 +541,7 @@ export function startAppServer(port = PORT) {
           return
         }
         if (url.pathname.startsWith('/api/')) return await api(req, res, url)
-        return serveStatic(res, url)
+        return serveStatic(req, res, url)
       } catch (e) { if (e.name === 'ReleaseError') return blocked(res, e.release); log('오류', e); json(res, 500, { error: String(e.message || e) }) }
     })
     server.once('error', (e) => { if (e.code === 'EADDRINUSE') { log(`포트 ${port}이 이미 쓰이고 있어 앱 서버를 따로 띄우지 않습니다.`); resolve(null) } else { log('시작 실패', e); resolve(null) } })

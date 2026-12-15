@@ -15,7 +15,7 @@ import { editParts as editPartsList } from './parts/edit.mjs'
 // 품목(셔츠 v1, docs/shirt-v1.md 7-2): 버전 레코드·상태에 item('tshirt' 기본)·options. 없으면 tshirt로 읽는다(옛 상태 호환).
 const recItem = (rec) => itemOf(rec?.item)
 import { fabricFor, fabOf } from './draft/fabric-pick.mjs' // P 12/15: 사진 카피 브라우저 계산과 같은 규칙(옮김, 내용 그대로)
-const draftRec = (rec, o) => draft(recItem(rec), rec.input, { ...o, fabricId: fabOf(recItem(rec), o.fabricId), options: rec.options })
+import { draftRec, withParts } from './calc/view.mjs' // Q 12/15: draftRec · withParts를 브라우저 계산(그레이딩 · 검증 Worker)과 같이 쓰려고 옮김(내용 그대로)
 
 export const stateDir = () => path.resolve(process.env.PATTERN_STATE_DIR || fileURLToPath(new URL('../state/', import.meta.url))) // 12/15 W: .pathname은 Windows에서 /C:/… · 한글 %인코딩으로 깨짐
 const cur = () => path.join(stateDir(), 'current.json')
@@ -227,15 +227,6 @@ export function viewOf(state = readState(), { svg = false, lite = false } = {}) 
     const ap = withParts(r.garment, rec).ap; out.partsSummary = ap.summary; out.partsRejected = ap.rejected
   }
   return out
-}
-/** 부품이 있는 버전이면 garment에 3D 그리는 층 데이터를 붙인다(viewOf 전체 · lite 공용) */
-function withParts(garment, rec) {
-  if (!rec.parts?.length) return { garment, ap: null }
-  const ap = applyParts(garment, rec.parts)
-  const t = partsTrimData(ap); if (t) garment.partsTrim = t
-  const t3 = partsTrim3d(garment, ap); if (t3) garment.partsTrim3d = t3 // 12/14 T1: 끄기는 화면 ?trim3d=0(그리는 층만 안 씀)
-  if (trimPiecesEnvOn()) { const pp = partPieceList(garment, ap); if (pp.length) garment.partPieces = pp } // 12/14 T1: 끄기 LUNAREA_TRIMPIECES=0 · 화면 ?trimpieces=0
-  return { garment, ap }
 }
 /** 슬라이더 미리보기: 상태를 바꾸지 않고 그려 본다. item·options는 선택(셔츠) */
 export function preview(input, body, { item, options, fabricId, lite = false } = {}) {

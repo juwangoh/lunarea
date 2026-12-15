@@ -10,6 +10,7 @@
 //    구조·동작 레퍼런스: 21st @ddoemonn segmented-control(id 23552) — app/segc.js(12/10 P1부터 쓰던 규칙 그대로)
 // 원칙: 값은 API 응답 그대로(계산하지 않음). 없는 값은 숫자로 만들지 않고 '값 없음' · 정의가 다른 총장은 '정의 다름'. 빨강은 고른 브랜드 하나.
 import { SEGC_CSS, segcHtml, segcMove, segcWire } from '/app/segc.js'
+import { calc } from '/app/calc.js' // Q 12/15: 사이즈별 브랜드 비교를 방문자 브라우저에서(서버와 같은 함수, 안 되면 서버 길)
 const $ = (s, r = document) => r.querySelector(s)
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 const BRAND_KO = { Uniqlo: '유니클로', Zara: '자라', 'Musinsa Standard': '무신사 스탠다드', COS: 'COS' }
@@ -113,7 +114,7 @@ export function createFitUi({ post, toast, getView, isShirt }) {
     S.cmpKey = key
     const my = ++S.seq
     let r
-    try { r = await (await fetch(`/api/grade/brands?size=${size}`)).json() } catch { r = { error: '서버에 닿지 않았어요. 잠시 뒤 다시 열어 주세요.' } }
+    try { r = (await calc('brands', { qs: `size=${size}`, serverUrl: `/api/grade/brands?size=${size}` })).body } catch { r = { error: '서버에 닿지 않았어요. 잠시 뒤 다시 열어 주세요.' } }
     if (my !== S.seq) return
     S.cmp = r
     if (r.items && !r.items.some((i) => i.id === S.hot && i.id !== 'ks')) S.hot = r.nearest || r.items[1]?.id || null

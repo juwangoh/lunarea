@@ -15,7 +15,7 @@ import { verify } from '../verify/index.mjs'
 import { measurePom } from '../verify/pom.mjs'
 import { getBody } from '../body/presets.mjs'
 import { fabricPreset } from '../draft/index.mjs'
-import fs from 'node:fs'
+import { readJson } from '../draft/readjson.mjs' // Q 12/15: Node · 브라우저(그레이딩 Worker) 공용(값 동일)
 import { gradeSource, resolveStep, sourceTable, isBrandSource, sourceLabel, TAGS, engineAdjust, assertShirtSource, EXT_ENGINE_FIX } from './source.mjs'
 import { verifySummary } from './report.mjs' // 실행 시점에만 씀(순환 import 안전)
 import { SIZES, BASE, STEP, KS_CHEST, TEE_GRADE, SHIRT_GRADE, SHIRT_GRADE_F, shirtGradeFor, BODY_GRADE, TOL, assumedCount, shirtAssumedCount, ALL_SIZES, KS_CHEST_ALL, EXT_ASSUMED, EXT_FIX, ksStep, EXT_SIZES } from './rules.mjs'
@@ -37,7 +37,7 @@ export const ksOf = (sizes) => Object.fromEntries(sizes.map((s) => [s, KS_CHEST_
 import { draftShirt, normalizeShirt } from '../draft/index.mjs'
 import { measureShirtPom } from '../verify/pom-shirt.mjs'
 
-const presets = JSON.parse(fs.readFileSync(new URL('../fabric/presets.json', import.meta.url), 'utf8'))
+const presets = await readJson(new URL('../fabric/presets.json', import.meta.url))
 const r1 = (v) => Math.round(v * 10) / 10
 const r2 = (v) => Math.round(v * 100) / 100
 

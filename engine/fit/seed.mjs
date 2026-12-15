@@ -2,9 +2,12 @@
 // 규칙: 값은 모두 옷을 평평하게 놓고 잰 cm, 가슴은 단면(flat half chest). 단면 40~75 · 총장 55~95 · 어깨 35~70 · 소매 15~70.
 // null 허용: shoulder_cm · back_width_cm · sleeve_cm · body_chest_cm · (소매 정의). 필수: sizes · length_cm · chest_half_cm · length_definition · length_kind.
 // length_kind: 'shoulder_point'(어깨 옆점→밑단, 비교 기준) | 'back_center'(뒷중심, COS '뒷면 길이') — 기준과 다르면 기장 비교에서 제외한다.
-import fs from 'node:fs'
+// Q 12/15: 브라우저(그레이딩 Worker)에서도 돈다 — Node는 예전처럼 파일, 브라우저는 같은 시드 파일(data/fit, 정적 경로)을 처음에 한 번 글로 받아 둔다(푸는 값 같음)
+const isNode = typeof process !== 'undefined' && !!process.versions?.node
+const fs = isNode ? (await import('node:fs')).default : null
 
 export const SEED_PATH = new URL('../../data/fit/brand-fit-seed-v1.json', import.meta.url)
+const seedText = isNode ? null : await fetch(SEED_PATH).then((r) => { if (!r.ok) throw new Error(`brand-fit-seed ${r.status}`); return r.text() })
 export const RANGE = { chest_half_cm: [40, 75], length_cm: [55, 95], shoulder_cm: [35, 70], back_width_cm: [35, 65], sleeve_cm: [15, 70] }
 export const LENGTH_KINDS = ['shoulder_point', 'back_center']
 export const BASE_SIZE = 'M'
@@ -68,7 +71,7 @@ let cached = null
 /** 시드를 읽고 검증한다. 검증 실패면 던진다(잘못된 값으로 계산하지 않는다). 같은 프로세스에서는 한 번만 읽는다 */
 export function loadSeed({ path = SEED_PATH, fresh = false } = {}) {
   if (cached && !fresh && path === SEED_PATH) return cached
-  const data = JSON.parse(fs.readFileSync(path, 'utf8'))
+  const data = JSON.parse(isNode ? fs.readFileSync(path, 'utf8') : path === SEED_PATH ? seedText : (() => { throw new Error('브라우저에서는 기본 시드만 읽습니다') })())
   const v = validateSeed(data)
   if (!v.ok) throw new Error('브랜드 핏 시드 검증 실패: ' + v.errors.join(' / '))
   const out = { meta: data._meta, ownReference: data.own_reference, entries: Object.fromEntries(data.entries.map((e) => [e.id, e])), order: data.entries.map((e) => e.id), unresolved: data.unresolved || [], warnings: v.warnings }

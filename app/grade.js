@@ -4,6 +4,7 @@
 // 값은 GET /api/grade 응답 그대로(engine/grade/report.mjs). 흑백 + 반전 선택, 빨강은 M과 달라진 선(겹쳐 보기의 고른 사이즈)만.
 import { registerPane } from '/app/pane-zoom.js'
 import { keyLabel } from '/app/keys.js' // 12/14 U2: ⌘ / Ctrl 표시
+import { calc } from '/app/calc.js' // Q 12/15: 그레이딩 · 브랜드 비교를 방문자 브라우저에서(서버와 같은 함수, 안 되면 서버 길)
 const $ = (s, r = document) => r.querySelector(s)
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 // 12/11 N1: XS~XXL. 기준 사이즈 = 지금 작업대 패턴의 사이즈(시작 03에서 고른 사이즈, 입력 sizeLabel · 없으면 M). 작업실은 그 사이즈가 고른 채로 열리고 나머지는 거기서 그레이딩
@@ -197,7 +198,7 @@ async function load() {
   let r
   if (FIT && !srcList) srcList = await fetch('/api/fit/entries').then((x) => x.json()).then((j) => { srcChecked = j.checked; return j.entries || [] }).catch(() => [])
   if (na?.[size]) r = { ok: false, error: `${size}는 만들 수 없어요 — ${na[size]}`, unavailable: na }   // 12/11 R4b: 이미 아는 못 만드는 사이즈는 다시 묻지 않는다(이유만)
-  else try { r = await (await fetch(`/api/grade?size=${size}&width=150&sizes=all`)).json() } catch (e) { r = { error: '서버에 닿지 않았어요. 잠시 뒤 다시 눌러 주세요.' } }
+  else try { const qs = `size=${size}&width=150&sizes=all`; r = (await calc('grade', { qs, serverUrl: `/api/grade?${qs}` })).body } catch (e) { r = { error: '서버에 닿지 않았어요. 잠시 뒤 다시 눌러 주세요.' } }
   if (my !== seq) return
   if (r?.unavailable) { na = r.unavailable; markNa() }
   last = r
@@ -265,7 +266,7 @@ async function loadBrands() {
   if (brandsKey === k && brands) return
   brandsKey = k; brands = null
   let r
-  try { r = await (await fetch(`/api/grade/brands?size=${size}`)).json() } catch { r = { error: '서버에 닿지 않았어요. 잠시 뒤 다시 눌러 주세요.' } }
+  try { r = (await calc('brands', { qs: `size=${size}`, serverUrl: `/api/grade/brands?size=${size}` })).body } catch { r = { error: '서버에 닿지 않았어요. 잠시 뒤 다시 눌러 주세요.' } }
   if (brandsKey !== k) return
   brands = r
   if (r.items && !r.items.some((i) => i.id === hot && i.id !== 'ks')) hot = r.nearest || r.items[1]?.id || ''   // 12/11 D2: 처음 빨강 = 내 패턴과 가장 비슷한 브랜드

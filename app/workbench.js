@@ -3,6 +3,7 @@
 // 뒤 묶음이 붙는 자리: focusHandle(id)(2번 검증 fix → 핸들) · dragOnce(id, mm)(4번 1분 체험) · setVerify(report)(2번 검증 화면과 같은 보고서)
 // 핸들 = 엔진 입력값 하나(engine/edit). 끈 거리 → POST /api/drag(미리보기) → 놓으면 commit. 한계 · 이유 문장 · 이력 문장은 전부 엔진 응답 그대로 쓴다(화면에서 지어내지 않는다)
 import { sampleEdges } from '/engine/draft/sa.mjs'
+import { calc } from '/app/calc.js' // Q 12/15: 검증 보고서(/api/verify-all)를 방문자 브라우저에서(서버와 같은 함수, 안 되면 서버 길)
 
 const NS = 'http://www.w3.org/2000/svg'
 const HANDLE = { size: 7, hit: 24, ring: 15, lock: 4, minMm: 0.5, keyMm: 1, keyBigMm: 5 }   // px(크기 · 잡는 영역 · 포커스 테 · 축 고정 거리) / mm(확정 최소 거리 · 화살표 한 번)
@@ -347,7 +348,7 @@ export function createWorkbench(d) {
   async function loadVerify() {
     const v = getView(), seq = ++vSeq
     if (!v || v.empty) { lastReport = null; showVerify(null); return }
-    const r = await fetch('/api/verify-all').then((x) => (x.ok ? x.json() : null)).catch(() => null)
+    const r = await calc('verifyAll', { serverUrl: '/api/verify-all' }).then((x) => (x.status === 200 ? x.body : null)).catch(() => null)
     if (seq !== vSeq) return
     lastReport = r?.report || null
     onVerify?.(lastReport)   // 화면 3: 부품 규칙 줄

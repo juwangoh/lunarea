@@ -251,6 +251,7 @@ export function createSilhouette(el, { tab: liveTab = 'sil', hold = false, lazy 
     if (shift > 0) camera.setViewOffset(w, h, shift, 0, w, h); else if (camera.view) camera.clearViewOffset()
   }
   let cur = { bodyId: null, body: null, bodyG: null, garG: null, originG: null, surf: null }
+  const headTop = new WeakMap() // Q 12/15: 몸 메쉬 → 머리 꼭대기(월드), headTopPx
   let showBody = true, showOrigin = true, last = null, fades = []
   // 봉제 시뮬레이션(S3·S4): 기본 보기. 패턴이 바뀌면 다시 계산하고, 그동안 빠른 실루엣이 보인다.
   let mode = 'sim', simCb = null, simKey = '', simTimer = 0
@@ -811,6 +812,13 @@ export function createSilhouette(el, { tab: liveTab = 'sil', hold = false, lazy 
     showBody(v) { touch(); showBody = v; if (cur.bodyG) cur.bodyG.visible = v; floor.material.uniforms.uShadow.value = v ? contact() : 0 },
     showOrigin(v) { touch(); showOrigin = v; if (cur.originG) cur.originG.visible = v },
     get canvas() { return renderer.domElement },
+    // Q 12/15: 머리 꼭대기의 화면 좌표(px, 뷰포트 기준). 무대 위 안내 줄(app.js 텐션 안내)이 머리와 겹치면 숨기는 데 쓴다. 몸 메쉬 상자 꼭대기 가운데를 지금 카메라로 투영
+    get headTopPx() {
+      const g = cur.bodyG; if (!g || !el.clientWidth) return null
+      if (!headTop.has(g)) { const b = new THREE.Box3().setFromObject(g); headTop.set(g, new THREE.Vector3((b.min.x + b.max.x) / 2, b.max.y, (b.min.z + b.max.z) / 2)) }
+      camera.updateMatrixWorld(); const q = headTop.get(g).clone().project(camera); if (!Number.isFinite(q.y)) return null
+      const r = el.getBoundingClientRect(); return { x: r.left + (q.x + 1) * 0.5 * r.width, y: r.top + (1 - q.y) * 0.5 * r.height }
+    },
     get camera() { return { camera, controls } }, // 검사용(test/shoulder-shots.mjs 어깨 확대 컷)
     get three() { return { scene, renderer, camera, controls } }, // 검사용(얼룩 진단)
     renderFrame: draw, // 검사용(test/render-plus.mjs 프레임 시간)

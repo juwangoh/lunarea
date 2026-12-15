@@ -12,12 +12,13 @@ import { createDemo } from '/app/demo.js'
 import { renderTechpack } from '/app/techpack-view.js'
 import { renderPartRows, partPieceCount } from '/app/trim-pieces.js' // 12/14 T1 부자재 패턴 행(포켓 · 플랩 · 심지) · ?trimpieces=0 끔
 import { sizePickHtml, wireSizePick, saySize, SIZE_ORDER } from '/app/size-pick.js' // 12/11 N1 시작 03 제작 사이즈 먼저 고르기
+import { postJson, getJson, setBusyNotice, importRetry } from '/app/net.js' // Q 12/15: 서버가 바쁠 때(502 · 503 · 504 · 연결 끊김) 다시 묻기 · 안내
 // 12/11 D2 결정 9: 작업실 3D 몸 = 고른 사이즈 체형. 12/12: 정적 import였을 때 옛 서버(PUBLIC에 engine/grade 없음)가 404를 내면 앱 전체가 안 떴다 → 늦게 불러오고, 실패하면 기본 몸 그대로
 let sizedBody = null
-import('/engine/grade/rules.mjs').then((m) => { sizedBody = m.sizedBody }).catch(() => {})
+importRetry('/engine/grade/rules.mjs').then((m) => { sizedBody = m.sizedBody }).catch(() => {})
 // 출처 이름표(engine/verify/sources.mjs, 읽기만). 정적 import로 두면 옛 서버(경로 미공개)에서 앱 전체가 멈추므로 동적으로, 실패하면 리포트의 출처만 쓴다
 let SOURCES = {}
-import('/engine/verify/sources.mjs').then((m) => { SOURCES = m.SOURCES || {}; if (view && !view.empty && tab === 'work') renderSpec() }).catch(() => {})
+importRetry('/engine/verify/sources.mjs').then((m) => { SOURCES = m.SOURCES || {}; if (view && !view.empty && tab === 'work') renderSpec() }).catch(() => {})
 import { withIndicator, busyButton, sendFeedback, copyText, progressButton, shake, countUp, toast, hideToast, setSwitch, segHtml, setSeg, cbHtml, rdHtml, arrowNav, checkHtml } from '/app/controls.js'
 import { normalize, STD, LIMITS } from '/engine/draft/tee/options.mjs'
 import { sampleEdges, saOfEdge } from '/engine/draft/sa.mjs'
@@ -39,7 +40,10 @@ function fitLine(box, parts) {
 }
 const cmS = (mm) => (mm / 10).toFixed(1).replace(/\.0$/, '')
 const sg = (mm) => (mm > 0.05 ? '+' : mm < -0.05 ? '−' : '') + cm(Math.abs(mm))
-const post = (p, body) => fetch(p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) }).then((r) => r.json())
+// Q 12/15: 상태 · 형식을 확인하고 읽는다(전에는 502 HTML을 JSON으로 읽다 'Unexpected token <'로 멈춤). 바쁘면 안전한 요청만 한 번 더, 나머지는 { ok:false, ask: '서버가 잠시 바빠요…' } + 안내(app/net.js)
+const post = (p, body) => postJson(p, body)
+let bodiesCache = [], bodiesAsk = null   // Q 12/15 몸 목록 예비(wizBody · ensureBodies)
+let sizeSeq = 0   // Q 12/15 사이즈 고르기 번호(pickSize) — sizeReset이 처음 화면을 그릴 때도 부르므로 맨 위에
 const withTimeout = (pr, ms) => Promise.race([pr, new Promise((_, rej) => setTimeout(() => rej(new Error(`${ms / 1000}초 초과`)), ms))])
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const VSRC = { chat: '대화', direct: '직접', app: '앱 입력' }
@@ -51,6 +55,7 @@ let idleFrom = null      // 30초 무입력으로 메인에 온 경우 돌아갈
 let fabrics = []
 const ui = { block: true, sa: true, dims: false, grid: true, origin: true, body: true }
 guide.mount($('#guide'))
+setBusyNotice((m) => toast(m))   // Q 12/15: 서버가 바빠 요청이 막히면 아래 알림 한 줄(app/net.js, 3초에 한 번)
 const canvas = createCanvas($('#canvas'), { onPick: (n) => pickCard(n) })
 // r3 1-1: 도면 안 글자(조각 이름 · 재단 메모)가 맞춤 배율에서 12px 아래로 내려가지 않게, 캔버스의 화면 배율(도면 단위 / px)을 CSS 변수 --cu로 넘긴다(style-v6.css가 글자 크기에 곱한다)
 // r4 A5: 셔츠 도면의 재단 메모(.t-sub, 도면 단위 15)는 화면에서 12px 이상일 때만 보인다(맞춤 배율에서는 숨김, 확대하면 다시) — .memo-on
@@ -403,12 +408,18 @@ $('#cancelBtn').onclick = () => (tab === 'verify' ? vs.cancel() : cancelSliders(
 
 // ---------- 상태 ----------
 // 12/15 N2: 서버 이벤트(/events)마다 load()가 겹쳐 돈다. 응답이 늦게 온 옛 상태가 새 상태를 덮어 ⌘Z/⌘⇧Z 연타 뒤 화면 v4 · 서버 v5로 어긋났다 → 마지막에 부른 load만 화면에 쓰고, 앞의 것은 그 결과를 기다린다
-let loadSeq = 0, loadLast = null
+let loadSeq = 0, loadLast = null, loadFails = 0
 function load() { const my = ++loadSeq; const p = loadOnce(my); loadLast = p; return p }
 async function loadOnce(my) {
-  if (!fabrics.length) fabrics = await fetch('/api/fabrics').then((r) => r.json()).catch(() => [])
-  const v = await fetch('/api/state').then((r) => r.json())
+  if (!fabrics.length) fabrics = await getJson('/api/fabrics').catch(() => [])
+  let v
+  try { v = await getJson('/api/state'); loadFails = 0 } catch (e) {
+    // Q 12/15: 서버가 바빠 상태를 못 받으면(세 번 물은 뒤) 잠시 뒤 다시 불러온다(그동안 빈 몸 목록으로 '여유 NaNcm'를 그리지 않게). 연속 6번까지
+    if (view && my === loadSeq && ++loadFails <= 6) setTimeout(() => { if (my === loadSeq) load().catch(() => {}) }, 3000 * loadFails)   // 처음 불러오기는 아래 시작 고리가 다시 묻는다
+    throw e
+  }
   if (my !== loadSeq) return loadLast
+  if (v?.bodies?.length) bodiesCache = v.bodies
   view = v
   dropStep()
   renderAll()
@@ -1046,7 +1057,17 @@ function tenSync(msg = null) {
   else state = '옷을 잡고 끌어 보세요'
   line.innerHTML = `${on || state ? `<span class="ten-row">${on ? '<b class="ten-on">텐션 보기 켜짐</b>' : ''}${state ? `<span class="ten-st">${state}</span>` : ''}</span>` : ''}<span class="ten-hint">스페이스 바: 텐션 보기 켜기/끄기</span>`
   line.classList.toggle('on', on)
+  tenHintFit()
 }
+// Q 12/15(12/15 아침 결정 5): 무대 위 '스페이스 바: 텐션 보기 켜기/끄기' 안내가 아바타 머리와 겹치면(1280 · 큰 몸, 1440×900에서도) 그때만 숨긴다.
+//   같은 단축키가 왼쪽 열 '텐션 보기 · 스페이스 바' 버튼에 있어 정보는 남는다. 자리는 그대로(visibility) — 숨겨도 위 줄이 움직이지 않게. 카메라를 돌리면 다시 잰다(0.5초마다, 실루엣 화면에서만)
+function tenHintFit() {
+  const h = $('#tenLine .ten-hint'); if (!h || tab !== 'sil' || !sil) return
+  const r = h.getBoundingClientRect(), top = sil.headTopPx
+  if (!r.width || !top) { h.classList.remove('ten-hide'); return }
+  h.classList.toggle('ten-hide', r.bottom + 8 > top.y && r.left < top.x + 80 && r.right > top.x - 80)
+}
+setInterval(() => { if (tab === 'sil') tenHintFit() }, 500)
 const tenKeyIgnore = (t) => !!t?.closest?.('input, textarea, select, button, a[href], [contenteditable=""], [contenteditable="true"], [role="slider"], [role="radio"], [role="switch"], [role="button"], [role="tab"], [role="menuitem"], [role="option"]')
 document.addEventListener('keydown', (e) => {
   if (e.code !== 'Space' && e.key !== ' ') return
@@ -1904,12 +1925,18 @@ let lastStepShown = -1
 // 갈래 W: 몸(남·여)과 셔츠 핏. wiz.bodyId = 시작에서 고른 몸(null이면 지금 몸), wiz.fit = 고른 핏(null = 직접 잰 치수), wiz.base = 핏의 전체 입력(화면 칸에 없는 진동·스탠드 등 포함)
 // 품목 표준 몸: 티·셔츠 모두 designer-m(engine/body/presets.mjs DEFAULT_BODY, 표준 레귤러 M의 기준 몸). 여 몸은 시작에서 직접 고를 때만
 const stdBodyOf = () => 'designer-m'
-const wizBody = () => { const bs = view?.bodies || [], id = wiz.bodyId || (wiz.fresh ? stdBodyOf(wiz.item) : view?.bodyId) || 'designer-m'; return bs.find((b) => b.id === id) || bs[0] || { id: 'designer-m', sex: 'm', measurements: {} } }
+// Q 12/15: 몸 목록은 /api/state(view.bodies)에서 온다. 상태를 못 받았으면 /api/bodies를 따로 받아 둔 것을 쓰고, 그것도 없으면 받으러 간다(받으면 시작 화면을 다시 그림).
+//   전에는 빈 측정값 {}으로 대신해 '여유 NaNcm'가 보이고 '다음'이 꺼졌다
+function ensureBodies() {
+  if (bodiesAsk || (view?.bodies?.length) || bodiesCache.length) return
+  bodiesAsk = getJson('/api/bodies').then((bs) => { if (Array.isArray(bs) && bs.length) { bodiesCache = bs; if (tab === 'start') renderStart(false) } }).catch(() => {}).finally(() => { bodiesAsk = null; if (!bodiesCache.length && !view?.bodies?.length) setTimeout(ensureBodies, 4000) })
+}
+const wizBody = () => { const bs = view?.bodies?.length ? view.bodies : bodiesCache, id = wiz.bodyId || (wiz.fresh ? stdBodyOf(wiz.item) : view?.bodyId) || 'designer-m'; if (!bs.length) ensureBodies(); return bs.find((b) => b.id === id) || bs[0] || { id: 'designer-m', sex: 'm', measurements: {} } }
 // ---------- 12/11 N1 사이즈 먼저 고르기(03 실측 맨 위): 고르면 칸이 그 사이즈의 KS 그레이딩 값으로(POST /api/size-input, 상태 불변). M = 예전 흐름 그대로(사이즈 표시 없음) ----------
 // wiz.size 고른 사이즈 · wiz.sizeM M일 때의 칸·기준(다른 사이즈를 고를 때 그레이딩 출발점, M으로 돌아오면 되돌림) · wiz.sizeFill 채운 직후 칸(고쳤는지 판정) · wiz.sizeChest 사이즈별 가슴단면(칩)
 const sizeSnap = () => JSON.stringify(allKeys().filter((k) => wiz.vals[k] !== undefined && wiz.vals[k] !== '').map((k) => [k, String(wiz.vals[k])]))
 const sizeEdited = () => wiz.size !== 'M' && wiz.sizeFill !== sizeSnap()
-function sizeReset() { wiz.size = 'M'; wiz.sizeM = null; wiz.sizeChest = null; wiz.sizeFill = sizeSnap() }
+function sizeReset() { sizeSeq++; wiz.size = 'M'; wiz.sizeM = null; wiz.sizeChest = null; wiz.sizeFill = sizeSnap() }   // Q 12/15: 오는 중인 사이즈 응답도 버린다
 /** M 상태의 전체 입력(그레이딩 출발점): 티 = 표준 M 전체 키 + 칸 값, 셔츠 = 핏 입력(+칸 값) */
 const sizeBaseM = () => {
   if (wiz.sizeM) return wiz.sizeM.input
@@ -1917,13 +1944,18 @@ const sizeBaseM = () => {
   return Number(i.chestHalfCm) > 0 ? i : isShirt() ? shirtFit(wizBody(), 'regular').input : { ...MAIN_START }   // 빈 칸(직접 재기)에서 고르면 표준의 그 사이즈
 }
 const SIZE_KEYS = (inp) => Object.fromEntries(Object.entries(inp).filter(([k]) => allKeys().includes(k)).map(([k, v]) => [k, String(v)]))
+// Q 12/15 사이즈 고르기 경쟁: 응답 순서를 보지 않아 XXL → XS → L을 0.7초 간격으로 누르면 늦게 온 XXL이 마지막 고른 값을 덮었다(M은 요청 없이 바로 적용돼 그 뒤 XXL 응답이 이김, Render에서 2/2 재현).
+//   누를 때마다 번호(M · 같은 사이즈 다시 누름 포함)를 올리고, 응답이 왔을 때 마지막 번호가 아니면 버린다
 async function pickSize(s, { focus } = {}) {
-  if (!SIZE_ORDER.includes(s) || (s === wiz.size && !sizeEdited())) return
+  if (!SIZE_ORDER.includes(s)) return
+  const my = ++sizeSeq   // 지금 누른 것이 마지막 — 아직 오는 중인 앞 사이즈 응답은 버린다(아래에서 바로 돌아가도)
+  if (s === wiz.size && !sizeEdited()) return
   const shirt = isShirt()
   if (wiz.size === 'M' && !wiz.sizeM) wiz.sizeM = { vals: { ...wiz.vals }, base: wiz.base, input: sizeBaseM() }
   if (s === 'M') { wiz.vals = { ...wiz.sizeM.vals }; wiz.base = wiz.sizeM.base; wiz.size = 'M'; wiz.sizeM = null }
   else {
     const r = await post('/api/size-input', { item: shirt ? 'shirt' : 'tee', input: wiz.sizeM.input, options: shirt ? shirtOptions() : undefined, size: s, bodyId: wizBody().id }).catch(() => null)   // 12/11 D2 결정 15: 여 몸이면 깃 걸음 1cm
+    if (my !== sizeSeq) return   // Q 12/15: 그 사이 다른 사이즈를 골랐다 — 늦게 온 응답
     if (!r?.ok) { guide.say(lines.error.generic(r?.error || '사이즈 값을 받지 못했어요'), { state: 'error' }); return }
     wiz.base = r.input   // 티도 칸에 없는 키(넥·진동·sizeLabel·sizeAdj)를 base에 둔다(만들기에서 합침)
     wiz.vals = SIZE_KEYS(r.input); wiz.size = s
@@ -1957,6 +1989,7 @@ function badLine() {
 }
 function syncSizeState() { const st = $('#szpState'); if (!st) return; const ed = sizeEdited(), k = !ed && wiz.size !== 'M' ? badKeys()[0] : null; if (k) { st.innerHTML = `<b>${wiz.size} 만들 수 없음</b> · ${fieldName(k)} ${wiz.vals[k]}cm 범위 밖`; return } st.innerHTML = ed ?'<b>직접 입력</b> · 고른 사이즈 표시만 남김' : `<b>KS ${wiz.size} 값</b> · 가슴 호칭 ${{ XS: 85, S: 90, M: 95, L: 100, XL: 105, XXL: 110 }[wiz.size]}` }
 function setFit(fit) {
+  sizeSeq++   // Q 12/15: 핏 · 몸을 바꾸면 오는 중인 사이즈 응답은 버린다
   if (wiz.size !== 'M' && wiz.sizeM) { wiz.size = 'M'; wiz.sizeM = null; wiz.sizeChest = null }   // 12/11 N1: 핏·몸을 바꾸면 M부터 다시
   if (!fit) { wiz.fit = null; wiz.base = null; wiz.vals = {}; wiz.opts.buttons = SHIRT_OPTS_DEFAULT.buttons; sumKey = ''; return }
   const f = shirtFit(wizBody(), fit), ks = allKeys()
@@ -1965,7 +1998,7 @@ function setFit(fit) {
 }
 /** 셔츠인데 핏도 치수도 없으면 지금 몸의 레귤러로 채운다(몸을 누르지 않아도, 사용자 결정 12/4). 직접 재기를 골랐거나 메인 컷 치수가 있으면 그대로 */
 function fillFit() {
-  if (!isShirt() || !shirtOn() || wiz.fit || wiz.own || Object.keys(wiz.vals).length || !view?.bodies?.length) return false
+  if (!isShirt() || !shirtOn() || wiz.fit || wiz.own || Object.keys(wiz.vals).length || !(view?.bodies?.length || bodiesCache.length)) return false
   setFit('regular'); return true
 }
 function pickBody(id) {
@@ -1979,14 +2012,14 @@ function pickFit(fit) { wiz.own = !fit; setFit(fit || null); renderLeft(); drawS
 function drawShirtCard() { const t = $('#q .pick[data-pick="shirt"] .thumb:not(.g3d)'); if (t) t.innerHTML = shirtCardSvg() }   // 재작업 R1: 셔츠 카드가 3D 그림(.g3d)이면 그대로 둔다
 const shirtCardSvg = () => (wiz.fit ? fitCard(wizBody(), wiz.fit, { pad: 120 }) : shirtFlatSvg(STD_SHIRT_FLAT, { view: 'front', pad: 120 }))
 function bodyPickHtml() {
-  const cur = wizBody().id, bs = (view?.bodies || []).slice().sort((a) => (a.sex === 'f' ? -1 : 1))
+  const cur = wizBody().id, bs = (view?.bodies?.length ? view.bodies : bodiesCache).slice().sort((a) => (a.sex === 'f' ? -1 : 1))
   return `<div class="bpick" id="bodyPick" role="radiogroup" aria-label="몸">${bs.map((b) => { const on = b.id === cur, [h, m] = String(b.short).split(' · '); return `<button type="button" role="radio" data-v="${b.id}" class="${on ? 'on' : ''}" aria-checked="${on}" tabindex="${on ? 0 : -1}"><b>${b.sex === 'f' ? '여' : '남'}</b><small>${esc(h.replace(/^[여남] /, ''))} · ${esc(m || '')}</small></button>` }).join('')}</div>`
 }
 function fitPickHtml() {
   if (!isShirt() || !shirtOn()) return ''
   const sex = sexOf(wizBody()), T = SHIRT_FITS[sex]
   const row = (v, name, line, r) => { const on = (wiz.fit || '') === v; return `<button type="button" role="radio" data-v="${v}" class="${on ? 'on' : ''}" aria-checked="${on}" tabindex="${on ? 0 : -1}"><b>${name}</b><span>${line}</span><small class="t-data">${r}</small></button>` }
-  return `<div class="fitp"><div class="fitpick" id="fitPick" role="radiogroup" aria-label="핏">${fitIds(sex).map((id) => { const i = shirtFit(wizBody(), id).input; return row(id, T[id].name, T[id].line, `여유 ${(i.chestHalfCm * 2 - wizBody().measurements.chest / 10).toFixed(1)}cm`) }).join('')}${row('', '직접 재기', '가진 옷의 치수로', '')}</div><p class="fitnote">${esc(wiz.fit ? fitNote(sex, wiz.fit) : fitLines.ownNote)}</p></div>`
+  return `<div class="fitp"><div class="fitpick" id="fitPick" role="radiogroup" aria-label="핏">${fitIds(sex).map((id) => { const i = shirtFit(wizBody(), id).input; const ez = i.chestHalfCm * 2 - wizBody().measurements.chest / 10; return row(id, T[id].name, T[id].line, Number.isFinite(ez) ? `여유 ${ez.toFixed(1)}cm` : '몸 치수 받는 중') }).join('')}${row('', '직접 재기', '가진 옷의 치수로', '')}</div><p class="fitnote">${esc(wiz.fit ? fitNote(sex, wiz.fit) : fitLines.ownNote)}</p></div>`
 }
 function recommended() {
   if (isShirt()) return shirtFill({ ...(wiz.base || {}), ...wizInput() })
@@ -2397,7 +2430,7 @@ function wireOptRow() {
   }))
 }
 async function renderStart(say = true) {
-  if (!fabrics.length) fabrics = await fetch('/api/fabrics').then((r) => r.json()).catch(() => [])
+  if (!fabrics.length) fabrics = await getJson('/api/fabrics').catch(() => [])
   const sm = $('#startMain'), q = $('#q'), shirt = isShirt()
   if (wiz.step === 0) fillFit()
   if (wiz.sel >= fieldsOf().length) wiz.sel = 0
@@ -2480,7 +2513,7 @@ function connect() {
   es.addEventListener('state', async (e) => {
     const d = JSON.parse(e.data)
     if (livePaused) { livePending = true; return }
-    await load()
+    try { await load() } catch { return }   // Q 12/15: 서버가 바빠 못 받으면 load가 잠시 뒤 다시 부른다(예외를 밖으로 내지 않음)
     const t = d.event?.type
     // 앱에서 만든 것(시작하기·1분 체험·핏 변경)은 부른 쪽이 화면을 정한다. 늦게 온 이벤트가 이미 3D로 간 사용자를 작업실로 끌어오지 않게(12/5 리허설)
     if (t === 'create') redoStack.length = 0   // 12/14 U1: 대화에서 새로 만들어도 다시 하기는 새 프로젝트부터
@@ -2535,7 +2568,8 @@ addEventListener('keydown', (e) => {
 { const b = $('#wrPieces'); if (b) b.onclick = () => { const off = document.body.classList.toggle('lp-off'); b.classList.toggle('on', !off); b.setAttribute('aria-expanded', String(!off)); b.dataset.tip = off ? '패턴 패널 펴기' : '패턴 패널 접기'; requestAnimationFrame(() => dispatchEvent(new Event('resize'))) } }
 window.__app = { bodyOf: () => bodyOf(), wb, det, trims, demo, canvas, get stepPend() { return !!stepPend }, get stepBusy() { return !!stepBusy }, get loc() { return { past: loc.past.length, future: loc.future.length, open: loc.open?.ctx || null } }, get redoN() { return redoStack.length }, get vs() { return vs }, get lastSim() { return lastSim }, simDone, get lastStop() { return lastStop }, get dragPv() { return dragPv }, get wiz() { return wiz }, get view() { return view }, setTab, setBody, askBody, get tab() { return tab }, get sil() { return sil }, bump, goIdle, get idleFrom() { return idleFrom }, chipText, shortLabel, fixTarget }
 
-await load()
+// Q 12/15: 첫 상태를 못 받으면(서버가 바빠 502 · 재시작 중) 앱 전체가 멈추던 것 → 잠깐씩 쉬며 다시 묻는다(안내는 app/net.js 알림 한 줄)
+for (let i = 0; ; i++) { try { await load(); break } catch (e) { if (i >= 5) { console.error('[load]', e); toast('서버에 닿지 않아요. 잠시 뒤 새로고침해 주세요.'); break } await new Promise((ok) => setTimeout(ok, 1500 * (i + 1))) } }
 connect()
 installMorph()   // 선택 표시 이동(app/motion.js GROUPS)
 installGlowRings('#screen-main .node, #startBtn')   // 메인 버튼 테두리 빛

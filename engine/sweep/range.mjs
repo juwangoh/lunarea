@@ -1,15 +1,23 @@
 // V0 체형 스윕: 같은 패턴을 작은 몸~큰 몸에 대고 "가슴 ○○~○○cm 몸까지 입을 수 있다"는 적합 범위를 낸다.
 // 몸 프리셋 = engine/body/sweep/*.json (scripts/build-sweep-bodies.mjs가 만든다, 값은 [가정]·[유도], research/body-02).
 // 판정 = 기존 B 검사(engine/verify/body.mjs·shirt.mjs). 몸과 무관한 검사(G·D·N·X·P, B5 머리 통과)는 제외한다.
-// 브라우저에서는 쓰지 않는다(Node fs). 기존 파일은 import만 한다.
-import fs from 'node:fs'
+// Q 12/15: 브라우저(검증 Worker)에서도 돈다 — Node는 예전처럼 부를 때마다 파일을 읽고, 브라우저는 같은 파일(engine/body/sweep, 정적 경로)을 처음에 한 번 받아 글 그대로 두고 부를 때마다 새로 푼다(값 · 새 객체인 점 같음).
+const isNode = typeof process !== 'undefined' && !!process.versions?.node
+const fs = isNode ? (await import('node:fs')).default : null
 import { verify } from '../verify/index.mjs'
 import { verifyShirt } from '../verify/shirt.mjs'
 import { validate } from '../draft/validate.mjs'
 import { draftShirt, draftTee } from '../draft/index.mjs'
 
 const dir = new URL('../body/sweep/', import.meta.url)
-const readJson = (f) => JSON.parse(fs.readFileSync(new URL(f, dir), 'utf8'))
+const pre = isNode ? null : await (async () => {
+  const get = async (f) => { const r = await fetch(new URL(f, dir)); if (!r.ok) throw new Error(`${f} ${r.status}`); return r.text() }
+  const out = { '_index.json': await get('_index.json') }, idx = JSON.parse(out['_index.json'])
+  const ids = [...new Set([...Object.values(idx.steps || {}).flat(), ...Object.values(idx.tall || {})])]
+  await Promise.all(ids.map(async (id) => { out[`${id}.json`] = await get(`${id}.json`) }))
+  return out
+})()
+const readJson = (f) => JSON.parse(isNode ? fs.readFileSync(new URL(f, dir), 'utf8') : pre[f])
 export const sweepIndex = () => readJson('_index.json')
 export const sweepBody = (id) => readJson(`${id}.json`)
 export const BASIS = 'assumed'

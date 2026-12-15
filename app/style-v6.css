@@ -1925,3 +1925,4 @@ body.trims #wbCenter.gr-open #grBar { left: 8px; }
 /* 12/15 N2: 텐션을 켜면 '스페이스 바: 텐션 보기 켜기/끄기' 안내가 두 줄째로 밀려 1440×900에서 머리 위에 겹쳤다. 켜진 줄(모드 · 수치)이 있을 때는 안내 줄을 숨긴다
    (같은 안내가 왼쪽 열 '텐션 보기 · 스페이스 바' 단추에 있다. 꺼진 상태의 한 줄은 P4b 8 결정대로 그대로) */
 .strain-ui .ten-line .ten-row + .ten-hint { display: none; }
+.strain-ui .ten-line .ten-hint.ten-hide { visibility: hidden; }   /* Q 12/15: 아바타 머리와 겹칠 때만(app.js tenHintFit) */

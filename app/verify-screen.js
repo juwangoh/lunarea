@@ -2,6 +2,7 @@
 // 값은 전부 서버가 준 것 그대로다: GET·POST /api/verify-all(make · wear · toile · range) · GET /api/release(최종 검사) · POST /api/repair(후보) · /app/media/assure-1204.json(검증기 성적 · 가상 제작 측정값 사본).
 // 이 파일이 정하는 것은 두 가지뿐이다: ① 줄의 구분(증명 · 예측 · 가정 · 모름, certOf) ② 무엇을 먼저 보일지(firstList). 둘 다 [화면 규칙]이고 판정을 바꾸지 않는다.
 import { sampleEdges } from '/engine/draft/sa.mjs'
+import { calc } from '/app/calc.js' // Q 12/15: 검증 보고서(/api/verify-all)를 방문자 브라우저에서(서버와 같은 함수, 안 되면 서버 길)
 
 const $ = (s) => document.querySelector(s)
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
@@ -68,7 +69,8 @@ export function createVerifyScreen({ post, guide, toast, getView, bodyOf, reload
     if (!force && key === loadedKey && rep) { if (!main.firstChild) renderMain(); if (!side.contains(document.activeElement) || !side.firstChild) renderSide(); return }   // 같은 상태: 다시 받지 않는다(입력 중인 칸을 지우지 않게 옆 열은 포커스가 없을 때만 다시 그림)
     busy = true; if (!rep) render()
     const j = (r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)))
-    const pRep = (sim ? fetch('/api/verify-all', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ v: v.state.current, simResult: sim }) }) : fetch('/api/verify-all')).then(j)
+    const pRep = calc('verifyAll', sim ? { v: v.state.current, simResult: sim, serverUrl: '/api/verify-all', serverInit: { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ v: v.state.current, simResult: sim }) } } : { serverUrl: '/api/verify-all' })
+      .then((x) => (x.status === 200 ? x.body : Promise.reject(new Error(`HTTP ${x.status}`))))
     const [a, b, c] = await Promise.allSettled([pRep, fetch(`/api/release?v=${v.state.current}`).then(j), fetch('/api/handles').then(j)])
     if (!assure) assure = await fetch('/app/media/assure-1204.json').then(j).catch(() => null)
     if (my !== seq) return
