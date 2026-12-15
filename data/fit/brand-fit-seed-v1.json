@@ -1,0 +1,413 @@
+{
+  "_meta": {
+    "name": "LUNAREA brand fit seed v1",
+    "created": "2026-12-06",
+    "method": "브랜드 공식몰 상품 페이지를 실제 크롬 브라우저로 열어 사이즈 팝업의 옷 실측표를 읽음. 모두 옷을 평평하게 놓고 잰 값(cm)이며 가슴은 단면(flat half chest).",
+    "item_target": "반팔 크루넥 베이직 티셔츠, 남성",
+    "date_checked": "2026-12-06",
+    "caveats": [
+      "브랜드마다 어깨 항목이 다르다. Uniqlo, Musinsa는 어깨너비(솔기 기준), Zara는 등 너비(back_width)라서 어깨 비율에 섞지 않는다.",
+      "Zara는 표에 가슴 둘레라고 적혀 있지만 값(M 56)이 단면이라 단면으로 취급했다. 평면 측정이라는 문구를 근거로 했다.",
+      "Uniqlo 소매는 등 중심부터 소매까지라서 다른 브랜드의 소매길이와 정의가 다르다. 소매는 비교에서 제외한다.",
+      "COS는 S, M, L의 뒷면 길이와 가슴 단면만 공개한다.",
+      "body_chest_cm은 브랜드가 사이즈 팝업에 공개한 몸 치수다. 옷 가슴 단면 x 2 에서 이 값을 빼면 여유량(ease)이 나온다."
+    ],
+    "ratio_definition": {
+      "length_to_chest": "length_cm / chest_half_cm",
+      "shoulder_to_chest": "shoulder_cm / chest_half_cm",
+      "ease_cm": "2 x chest_half_cm - body_chest_mid_cm"
+    },
+    "data_copy_note": "research/fit-seed/의 원본에 length_definition·length_kind 두 칸만 추가한 사본(12/6). 원본 값은 그대로. COS는 원본의 length_definition(뒷면 길이)을 유지하고 length_kind=back_center로 표시해 기장 비교에서 제외한다."
+  },
+  "own_reference": {
+    "id": "lunarea-current-tee",
+    "size": "M",
+    "chest_half_cm": 52,
+    "length_cm": 68,
+    "shoulder_cm": 44
+  },
+  "entries": [
+    {
+      "id": "uniqlo-airism-cotton-crew",
+      "brand": "Uniqlo",
+      "item": "AIRism 코튼 크루넥 T",
+      "fit_label": "크루넥 (핏 명칭은 페이지에 없음)",
+      "url": "https://www.uniqlo.com/kr/ko/products/E482522-000/00",
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL",
+        "4XL"
+      ],
+      "length_cm": [
+        64,
+        66,
+        69,
+        72,
+        75,
+        77,
+        77,
+        77.5
+      ],
+      "chest_half_cm": [
+        45,
+        48,
+        51,
+        54,
+        58,
+        62,
+        66,
+        70
+      ],
+      "shoulder_cm": [
+        42.5,
+        44,
+        45.5,
+        47,
+        49,
+        51,
+        53,
+        55
+      ],
+      "back_width_cm": null,
+      "sleeve_cm": [
+        40,
+        41,
+        43,
+        45,
+        47,
+        48,
+        49,
+        50.5
+      ],
+      "sleeve_definition": "등 중심부터 소매까지",
+      "body_chest_cm": {
+        "XS": [
+          78,
+          84
+        ],
+        "S": [
+          80,
+          88
+        ],
+        "M": [
+          88,
+          96
+        ],
+        "L": [
+          96,
+          104
+        ],
+        "XL": [
+          104,
+          112
+        ],
+        "XXL": [
+          112,
+          120
+        ],
+        "3XL": [
+          120,
+          128
+        ],
+        "4XL": [
+          128,
+          136
+        ]
+      },
+      "reliability": "verified_product_page",
+      "length_definition": "어깨 옆점 기준 총장 [가정: 상품 페이지에 정의 문구 없음, 반영안 2장 3의 해석]",
+      "length_kind": "shoulder_point"
+    },
+    {
+      "id": "uniqlo-airism-cotton-oversized",
+      "brand": "Uniqlo",
+      "item": "AIRism 코튼 오버사이즈 크루넥 T (5부)",
+      "fit_label": "오버사이즈",
+      "url": "https://www.uniqlo.com/kr/ko/products/E465185-000/00",
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL",
+        "4XL"
+      ],
+      "length_cm": [
+        64,
+        66,
+        69,
+        72,
+        75,
+        77.5,
+        77.5,
+        77.5
+      ],
+      "chest_half_cm": [
+        49.5,
+        52.5,
+        55.5,
+        58.5,
+        62.5,
+        66.5,
+        70.5,
+        74.5
+      ],
+      "shoulder_cm": [
+        49.5,
+        51,
+        52.5,
+        54,
+        56,
+        58,
+        60,
+        62
+      ],
+      "back_width_cm": null,
+      "sleeve_cm": [
+        50,
+        51,
+        53,
+        55,
+        57,
+        58,
+        59,
+        60.5
+      ],
+      "sleeve_definition": "등 중심부터 소매까지",
+      "body_chest_cm": null,
+      "reliability": "verified_product_page",
+      "length_definition": "어깨 옆점 기준 총장 [가정: 상품 페이지에 정의 문구 없음, 반영안 2장 3의 해석]",
+      "length_kind": "shoulder_point"
+    },
+    {
+      "id": "zara-basic-training-cotton",
+      "brand": "Zara",
+      "item": "베이직 트레이닝 코튼 티셔츠",
+      "fit_label": "레귤러 핏 (상품 설명 기준)",
+      "url": "https://www.zara.com/kr/ko/ (상품 코드 p08054324)",
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "length_cm": [
+        71,
+        72,
+        73,
+        74
+      ],
+      "chest_half_cm": [
+        54,
+        56,
+        58,
+        60
+      ],
+      "shoulder_cm": null,
+      "back_width_cm": [
+        46.5,
+        48,
+        49.5,
+        51
+      ],
+      "sleeve_cm": [
+        22.5,
+        23.5,
+        24.5,
+        25.5
+      ],
+      "sleeve_definition": "소매 길이(어깨 솔기 기준으로 추정)",
+      "body_chest_cm": {
+        "S": [
+          90,
+          95
+        ],
+        "M": [
+          95,
+          100
+        ],
+        "L": [
+          100,
+          105
+        ],
+        "XL": [
+          105,
+          110
+        ]
+      },
+      "body_chest_note": "표의 KR 90, KR 95-100 등 한국 사이즈 표기를 몸 가슴 범위로 해석함",
+      "reliability": "verified_product_page",
+      "length_definition": "어깨 옆점 기준 총장 [가정: 상품 페이지에 정의 문구 없음, 반영안 2장 3의 해석]",
+      "length_kind": "shoulder_point"
+    },
+    {
+      "id": "musinsa-standard-regular-crew",
+      "brand": "Musinsa Standard",
+      "item": "레귤러 크루 넥 티셔츠 [화이트]",
+      "fit_label": "레귤러",
+      "url": "https://www.musinsa.com/products/5888124",
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "2XL",
+        "3XL"
+      ],
+      "length_cm": [
+        68,
+        70,
+        72,
+        74,
+        76,
+        77
+      ],
+      "chest_half_cm": [
+        51,
+        53.5,
+        56,
+        58.5,
+        61,
+        63.5
+      ],
+      "shoulder_cm": [
+        45,
+        47,
+        49,
+        51,
+        53,
+        55
+      ],
+      "back_width_cm": null,
+      "sleeve_cm": [
+        22.8,
+        23.4,
+        24,
+        24.6,
+        25.2,
+        25.8
+      ],
+      "sleeve_definition": "소매길이",
+      "body_chest_cm": null,
+      "reliability": "verified_product_page",
+      "length_definition": "어깨 옆점 기준 총장 [가정: 상품 페이지에 정의 문구 없음, 반영안 2장 3의 해석]",
+      "length_kind": "shoulder_point"
+    },
+    {
+      "id": "musinsa-standard-oversized-crew",
+      "brand": "Musinsa Standard",
+      "item": "오버사이즈 크루 넥 티셔츠 [화이트]",
+      "fit_label": "오버사이즈",
+      "url": "https://www.musinsa.com/products/1382610",
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "2XL",
+        "3XL"
+      ],
+      "length_cm": [
+        79,
+        80.5,
+        82,
+        83.5,
+        84.5,
+        85.5
+      ],
+      "chest_half_cm": [
+        59,
+        61.5,
+        64,
+        66.5,
+        69,
+        71.5
+      ],
+      "shoulder_cm": [
+        57,
+        58.5,
+        60,
+        61.5,
+        63,
+        64.5
+      ],
+      "back_width_cm": null,
+      "sleeve_cm": [
+        23,
+        24,
+        25,
+        26,
+        26.5,
+        27
+      ],
+      "sleeve_definition": "소매길이",
+      "body_chest_cm": null,
+      "reliability": "verified_product_page",
+      "length_definition": "어깨 옆점 기준 총장 [가정: 상품 페이지에 정의 문구 없음, 반영안 2장 3의 해석]",
+      "length_kind": "shoulder_point"
+    },
+    {
+      "id": "cos-interlock-cotton-crew",
+      "brand": "COS",
+      "item": "인터록 코튼 크루넥 티셔츠",
+      "fit_label": "릴랙스드",
+      "url": "https://www.cos.com/ko-kr/men/view-all/product.interlock-cotton-crew-neck-t-shirt-navy.1283191017.html",
+      "sizes": [
+        "S",
+        "M",
+        "L"
+      ],
+      "length_cm": [
+        68.8,
+        69.8,
+        70.8
+      ],
+      "chest_half_cm": [
+        52.7,
+        55.7,
+        58.7
+      ],
+      "shoulder_cm": null,
+      "back_width_cm": null,
+      "sleeve_cm": null,
+      "sleeve_definition": null,
+      "body_chest_cm": null,
+      "length_definition": "뒷면 길이",
+      "reliability": "verified_product_page",
+      "length_kind": "back_center"
+    }
+  ],
+  "unresolved": [
+    {
+      "brand": "H&M",
+      "reason": "한국 상품 페이지의 사이즈 가이드는 몸 치수뿐이다(M 가슴둘레 94-98). 옷 실측은 공개되지 않는다.",
+      "body_chest_cm_M": [
+        94,
+        98
+      ],
+      "how_to_fill": "레귤러핏 티셔츠 M 한 장을 사서 같은 방식으로 직접 잰다."
+    },
+    {
+      "brand": "8seconds",
+      "reason": "공식몰 검색이 메인으로 되돌아가고 29CM는 자동화 도구 이용 제한 안내가 있어 더 진행하지 않았다.",
+      "how_to_fill": "앱에서 반팔 크루넥 티셔츠 실측표를 캡처하거나 한 장 사서 직접 잰다."
+    },
+    {
+      "brand": "Ralph Lauren",
+      "reason": "공식 페이지가 사람 확인(길게 누르기) 인증 화면으로 막혀 있어 읽지 못했다. 인증은 우회하지 않았다.",
+      "previous_unverified_values_inches": {
+        "body_length": 28.5,
+        "shoulder": 20,
+        "chest": 44
+      },
+      "how_to_fill": "앱이나 매장에서 Classic Fit 크루넥 M 실측을 확인하거나 직접 잰다."
+    }
+  ]
+}

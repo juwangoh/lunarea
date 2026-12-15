@@ -1,0 +1,225 @@
+{
+ "_note": "scripts/precompute-sim.mjs가 씀. keys: silhouette.js keyOf → 파일. 패턴이 표준과 다르면 적중하지 않는다. · sim-cache-m: M 팔 내리기 캐시(scripts/precompute-arm.mjs), arm 필드가 있는 파일은 앱이 팔 각도를 같이 돌려야 한다 · 후보(test/men-regular-1206.mjs --cache): 남 레귤러 v2(fits.mjs MEN_REGULAR_V2) 키 추가. 시연 캐시 아님",
+ "keys": {
+  "{\"chestHalf\":520,\"length\":710,\"shoulder\":470,\"hemHalf\":520,\"bicepsHalf\":195,\"sleeveLength\":200,\"sleeveOpeningHalf\":165,\"neckWidth\":165,\"frontNeckDepth\":75,\"backNeckDepth\":16,\"neckbandHeight\":15,\"armholeDepth\":260}|cot-sj-170|designer-m": "tee-m.json",
+  "{\"chestHalf\":520,\"length\":710,\"shoulder\":470,\"hemHalf\":520,\"bicepsHalf\":195,\"sleeveLength\":200,\"sleeveOpeningHalf\":165,\"neckWidth\":165,\"frontNeckDepth\":75,\"backNeckDepth\":16,\"neckbandHeight\":15,\"armholeDepth\":260}|cot-sj-170|designer-f": "tee-f.json",
+  "{\"collar\":382.83,\"chestHalf\":539.99,\"chestHalfUnderarm\":542.59,\"waistHalf\":490,\"hemHalf\":500,\"length\":740,\"shoulder\":460,\"sleeveLength\":672.99,\"bicepsHalf\":194,\"cuff\":204,\"cuffHeight\":65,\"yokeDepth\":97,\"standHeight\":30,\"collarHeight\":37,\"collarPoint\":56,\"placketWidth\":30,\"buttonPlacket\":19,\"armholeDepth\":271,\"sleevePlacket\":163,\"capHeight\":137.89,\"neckLen\":382.83,\"buttons\":7}|cot-broad-110|designer-m|{\"backStyle\":\"plain\",\"cuffStyle\":\"angled\",\"buttons\":7}": "shirt-m.json",
+  "{\"collar\":382.83,\"chestHalf\":539.99,\"chestHalfUnderarm\":542.59,\"waistHalf\":490,\"hemHalf\":500,\"length\":740,\"shoulder\":460,\"sleeveLength\":672.99,\"bicepsHalf\":194,\"cuff\":204,\"cuffHeight\":65,\"yokeDepth\":97,\"standHeight\":30,\"collarHeight\":37,\"collarPoint\":56,\"placketWidth\":30,\"buttonPlacket\":19,\"armholeDepth\":271,\"sleevePlacket\":163,\"capHeight\":137.89,\"neckLen\":382.83,\"buttons\":7}|cot-broad-110|designer-m|{\"backStyle\":\"plain\",\"cuffStyle\":\"angled\",\"buttons\":7}|B": "shirt-m-b.json",
+  "{\"collar\":382.83,\"chestHalf\":539.99,\"chestHalfUnderarm\":542.59,\"waistHalf\":490,\"hemHalf\":500,\"length\":740,\"shoulder\":460,\"sleeveLength\":672.99,\"bicepsHalf\":194,\"cuff\":204,\"cuffHeight\":65,\"yokeDepth\":97,\"standHeight\":30,\"collarHeight\":37,\"collarPoint\":56,\"placketWidth\":30,\"buttonPlacket\":19,\"armholeDepth\":271,\"sleevePlacket\":163,\"capHeight\":137.89,\"neckLen\":382.83,\"buttons\":7}|cot-broad-110|designer-f|{\"backStyle\":\"plain\",\"cuffStyle\":\"angled\",\"buttons\":7}": "shirt-f.json",
+  "{\"collar\":382.83,\"chestHalf\":539.99,\"chestHalfUnderarm\":542.59,\"waistHalf\":490,\"hemHalf\":500,\"length\":740,\"shoulder\":460,\"sleeveLength\":672.99,\"bicepsHalf\":194,\"cuff\":204,\"cuffHeight\":65,\"yokeDepth\":97,\"standHeight\":30,\"collarHeight\":37,\"collarPoint\":56,\"placketWidth\":30,\"buttonPlacket\":18.77,\"armholeDepth\":271,\"sleevePlacket\":163,\"capHeight\":137.89,\"neckLen\":382.83,\"buttons\":7}|cot-oxford-140|designer-m|{\"backStyle\":\"plain\",\"cuffStyle\":\"angled\",\"buttons\":7}": "shirt-cur-m.json",
+  "{\"collar\":382.83,\"chestHalf\":539.99,\"chestHalfUnderarm\":542.59,\"waistHalf\":490,\"hemHalf\":500,\"length\":740,\"shoulder\":460,\"sleeveLength\":672.99,\"bicepsHalf\":194,\"cuff\":204,\"cuffHeight\":65,\"yokeDepth\":97,\"standHeight\":30,\"collarHeight\":37,\"collarPoint\":56,\"placketWidth\":30,\"buttonPlacket\":18.77,\"armholeDepth\":271,\"sleevePlacket\":163,\"capHeight\":137.89,\"neckLen\":382.83,\"buttons\":7}|cot-oxford-140|designer-m|{\"backStyle\":\"plain\",\"cuffStyle\":\"angled\",\"buttons\":7}|B": "shirt-cur-m-b.json",
+  "{\"collar\":382.83,\"chestHalf\":539.99,\"chestHalfUnderarm\":542.59,\"waistHalf\":490,\"hemHalf\":500,\"length\":740,\"shoulder\":460,\"sleeveLength\":672.99,\"bicepsHalf\":194,\"cuff\":204,\"cuffHeight\":65,\"yokeDepth\":97,\"standHeight\":30,\"collarHeight\":37,\"collarPoint\":56,\"placketWidth\":30,\"buttonPlacket\":18.77,\"armholeDepth\":271,\"sleevePlacket\":163,\"capHeight\":137.89,\"neckLen\":382.83,\"buttons\":7}|cot-oxford-140|designer-f|{\"backStyle\":\"plain\",\"cuffStyle\":\"angled\",\"buttons\":7}": "shirt-cur-f.json",
+  "{\"collar\":325.85,\"chestHalf\":469.99,\"chestHalfUnderarm\":473.51,\"waistHalf\":416,\"hemHalf\":455,\"length\":673,\"shoulder\":393,\"sleeveLength\":604,\"bicepsHalf\":158,\"cuff\":174,\"cuffHeight\":60,\"yokeDepth\":91.79,\"standHeight\":26,\"collarHeight\":37,\"collarPoint\":56.01,\"placketWidth\":26,\"buttonPlacket\":16,\"armholeDepth\":238,\"sleevePlacket\":150,\"capHeight\":139.61,\"neckLen\":325.85,\"buttons\":6}|cot-broad-110|designer-f|{\"backStyle\":\"plain\",\"cuffStyle\":\"angled\",\"buttons\":6}": "shirt-fit-f-slim.json",
+  "{\"collar\":325.85,\"chestHalf\":482.99,\"chestHalfUnderarm\":486.58,\"waistHalf\":433,\"hemHalf\":465,\"length\":663,\"shoulder\":393,\"sleeveLength\":621,\"bicepsHalf\":158,\"cuff\":174,\"cuffHeight\":60,\"yokeDepth\":91.79,\"standHeight\":26,\"collarHeight\":37,\"collarPoint\":56.01,\"placketWidth\":26,\"buttonPlacket\":16,\"armholeDepth\":238,\"sleevePlacket\":150,\"capHeight\":145.37,\"neckLen\":325.85,\"buttons\":6}|cot-broad-110|designer-f|{\"backStyle\":\"plain\",\"cuffStyle\":\"angled\",\"buttons\":6}": "shirt-fit-f-regular.json",
+  "{\"collar\":325.85,\"chestHalf\":513,\"chestHalfUnderarm\":514.87,\"waistHalf\":483,\"hemHalf\":506,\"length\":686,\"shoulder\":415,\"sleeveLength\":610,\"bicepsHalf\":168,\"cuff\":174,\"cuffHeight\":60,\"yokeDepth\":96.29,\"standHeight\":26,\"collarHeight\":37,\"collarPoint\":56.01,\"placketWidth\":26,\"buttonPlacket\":16,\"armholeDepth\":245,\"sleevePlacket\":150,\"capHeight\":142.88,\"neckLen\":325.85,\"buttons\":7}|cot-broad-110|designer-f|{\"backStyle\":\"plain\",\"cuffStyle\":\"angled\",\"buttons\":7}": "shirt-fit-f-relaxed.json",
+  "{\"collar\":382.83,\"chestHalf\":516.99,\"chestHalfUnderarm\":519.84,\"waistHalf\":463,\"hemHalf\":471,\"length\":738,\"shoulder\":459,\"sleeveLength\":672.99,\"bicepsHalf\":190,\"cuff\":204,\"cuffHeight\":65,\"yokeDepth\":104.57,\"standHeight\":30,\"collarHeight\":37,\"collarPoint\":56,\"placketWidth\":30,\"buttonPlacket\":19,\"armholeDepth\":271,\"sleevePlacket\":163,\"capHeight\":133.47,\"neckLen\":382.83,\"buttons\":7}|cot-broad-110|designer-m|{\"backStyle\":\"plain\",\"cuffStyle\":\"angled\",\"buttons\":7}": "shirt-fit-m-slim.json",
+  "{\"collar\":382.83,\"chestHalf\":560,\"chestHalfUnderarm\":562.31,\"waistHalf\":510,\"hemHalf\":538,\"length\":760,\"shoulder\":471,\"sleeveLength\":666.99,\"bicepsHalf\":197,\"cuff\":204,\"cuffHeight\":65,\"yokeDepth\":107.44,\"standHeight\":30,\"collarHeight\":37,\"collarPoint\":56,\"placketWidth\":30,\"buttonPlacket\":19,\"armholeDepth\":276,\"sleevePlacket\":163,\"capHeight\":143.23,\"neckLen\":382.83,\"buttons\":7}|cot-broad-110|designer-m|{\"backStyle\":\"plain\",\"cuffStyle\":\"angled\",\"buttons\":7}": "shirt-fit-m-relaxed.json",
+  "{\"collar\":325.85,\"chestHalf\":482.99,\"chestHalfUnderarm\":486.58,\"waistHalf\":433,\"hemHalf\":465,\"length\":663,\"shoulder\":393,\"sleeveLength\":621,\"bicepsHalf\":158,\"cuff\":174,\"cuffHeight\":60,\"yokeDepth\":91.79,\"standHeight\":26,\"collarHeight\":32,\"collarPoint\":49,\"placketWidth\":26,\"buttonPlacket\":16,\"armholeDepth\":238,\"sleevePlacket\":150,\"capHeight\":145.37,\"neckLen\":325.85,\"buttons\":6}|cot-broad-110|designer-f|{\"backStyle\":\"plain\",\"cuffStyle\":\"angled\",\"buttons\":6}|B": "shirt-fit-f-regular-b.json",
+  "{\"collar\":325.85,\"chestHalf\":469.99,\"chestHalfUnderarm\":473.51,\"waistHalf\":416,\"hemHalf\":455,\"length\":673,\"shoulder\":393,\"sleeveLength\":604,\"bicepsHalf\":158,\"cuff\":174,\"cuffHeight\":60,\"yokeDepth\":91.79,\"standHeight\":26,\"collarHeight\":32,\"collarPoint\":49,\"placketWidth\":26,\"buttonPlacket\":16,\"armholeDepth\":238,\"sleevePlacket\":150,\"capHeight\":139.61,\"neckLen\":325.85,\"buttons\":6}|cot-broad-110|designer-f|{\"backStyle\":\"plain\",\"cuffStyle\":\"angled\",\"buttons\":6}|B": "shirt-fit-f-slim-b.json",
+  "{\"collar\":325.85,\"chestHalf\":513,\"chestHalfUnderarm\":514.87,\"waistHalf\":483,\"hemHalf\":506,\"length\":686,\"shoulder\":415,\"sleeveLength\":610,\"bicepsHalf\":168,\"cuff\":174,\"cuffHeight\":60,\"yokeDepth\":96.29,\"standHeight\":26,\"collarHeight\":32,\"collarPoint\":49,\"placketWidth\":26,\"buttonPlacket\":16,\"armholeDepth\":245,\"sleevePlacket\":150,\"capHeight\":142.88,\"neckLen\":325.85,\"buttons\":7}|cot-broad-110|designer-f|{\"backStyle\":\"plain\",\"cuffStyle\":\"angled\",\"buttons\":7}|B": "shirt-fit-f-relaxed-b.json",
+  "{\"collar\":325.85,\"chestHalf\":469.99,\"chestHalfUnderarm\":473.51,\"waistHalf\":416,\"hemHalf\":455,\"length\":673,\"shoulder\":393,\"sleeveLength\":604,\"bicepsHalf\":158,\"cuff\":174,\"cuffHeight\":60,\"yokeDepth\":91.79,\"standHeight\":26,\"collarHeight\":32,\"collarPoint\":49,\"placketWidth\":26,\"buttonPlacket\":16,\"armholeDepth\":238,\"sleevePlacket\":150,\"capHeight\":139.61,\"neckLen\":325.85,\"buttons\":6}|cot-broad-110|designer-f|{\"backStyle\":\"plain\",\"cuffStyle\":\"angled\",\"buttons\":6}": "shirt-fit-f-slim.json",
+  "{\"collar\":325.85,\"chestHalf\":482.99,\"chestHalfUnderarm\":486.58,\"waistHalf\":433,\"hemHalf\":465,\"length\":663,\"shoulder\":393,\"sleeveLength\":621,\"bicepsHalf\":158,\"cuff\":174,\"cuffHeight\":60,\"yokeDepth\":91.79,\"standHeight\":26,\"collarHeight\":32,\"collarPoint\":49,\"placketWidth\":26,\"buttonPlacket\":16,\"armholeDepth\":238,\"sleevePlacket\":150,\"capHeight\":145.37,\"neckLen\":325.85,\"buttons\":6}|cot-broad-110|designer-f|{\"backStyle\":\"plain\",\"cuffStyle\":\"angled\",\"buttons\":6}": "shirt-fit-f-regular.json",
+  "{\"collar\":325.85,\"chestHalf\":513,\"chestHalfUnderarm\":514.87,\"waistHalf\":483,\"hemHalf\":506,\"length\":686,\"shoulder\":415,\"sleeveLength\":610,\"bicepsHalf\":168,\"cuff\":174,\"cuffHeight\":60,\"yokeDepth\":96.29,\"standHeight\":26,\"collarHeight\":32,\"collarPoint\":49,\"placketWidth\":26,\"buttonPlacket\":16,\"armholeDepth\":245,\"sleevePlacket\":150,\"capHeight\":142.88,\"neckLen\":325.85,\"buttons\":7}|cot-broad-110|designer-f|{\"backStyle\":\"plain\",\"cuffStyle\":\"angled\",\"buttons\":7}": "shirt-fit-f-relaxed.json",
+  "{\"collar\":382.83,\"chestHalf\":529.99,\"chestHalfUnderarm\":531.55,\"waistHalf\":500,\"hemHalf\":520,\"length\":740,\"shoulder\":460,\"sleeveLength\":672.98,\"bicepsHalf\":194,\"cuff\":204,\"cuffHeight\":65,\"yokeDepth\":97,\"standHeight\":30,\"collarHeight\":37,\"collarPoint\":56,\"placketWidth\":30,\"buttonPlacket\":19,\"armholeDepth\":271,\"sleevePlacket\":163,\"capHeight\":132.81,\"neckLen\":382.83,\"buttons\":7}|cot-broad-110|designer-m|{\"backStyle\":\"plain\",\"cuffStyle\":\"angled\",\"buttons\":7}": "shirt-m-v2.json",
+  "{\"collar\":382.83,\"chestHalf\":529.99,\"chestHalfUnderarm\":531.55,\"waistHalf\":500,\"hemHalf\":520,\"length\":740,\"shoulder\":460,\"sleeveLength\":672.98,\"bicepsHalf\":194,\"cuff\":204,\"cuffHeight\":65,\"yokeDepth\":97,\"standHeight\":30,\"collarHeight\":37,\"collarPoint\":56,\"placketWidth\":30,\"buttonPlacket\":19,\"armholeDepth\":271,\"sleevePlacket\":163,\"capHeight\":132.81,\"neckLen\":382.83,\"buttons\":7}|cot-broad-110|designer-m|{\"backStyle\":\"plain\",\"cuffStyle\":\"angled\",\"buttons\":7}|B": "shirt-m-b-v2.json",
+  "{\"collar\":382.83,\"chestHalf\":529.99,\"chestHalfUnderarm\":531.55,\"waistHalf\":500,\"hemHalf\":520,\"length\":740,\"shoulder\":460,\"sleeveLength\":672.98,\"bicepsHalf\":194,\"cuff\":204,\"cuffHeight\":65,\"yokeDepth\":97,\"standHeight\":30,\"collarHeight\":37,\"collarPoint\":56,\"placketWidth\":30,\"buttonPlacket\":18.77,\"armholeDepth\":271,\"sleevePlacket\":163,\"capHeight\":132.81,\"neckLen\":382.83,\"buttons\":7}|cot-oxford-140|designer-m|{\"backStyle\":\"plain\",\"cuffStyle\":\"angled\",\"buttons\":7}": "shirt-cur-m-v2.json",
+  "{\"collar\":382.83,\"chestHalf\":529.99,\"chestHalfUnderarm\":531.55,\"waistHalf\":500,\"hemHalf\":520,\"length\":740,\"shoulder\":460,\"sleeveLength\":672.98,\"bicepsHalf\":194,\"cuff\":204,\"cuffHeight\":65,\"yokeDepth\":97,\"standHeight\":30,\"collarHeight\":37,\"collarPoint\":56,\"placketWidth\":30,\"buttonPlacket\":18.77,\"armholeDepth\":271,\"sleevePlacket\":163,\"capHeight\":132.81,\"neckLen\":382.83,\"buttons\":7}|cot-oxford-140|designer-m|{\"backStyle\":\"plain\",\"cuffStyle\":\"angled\",\"buttons\":7}|B": "shirt-cur-m-b-v2.json"
+ },
+ "files": {
+  "tee-m.json": {
+   "bytes": 782479,
+   "nodeSec": 5.9,
+   "settleSec": 3.099999999999994,
+   "arm": {
+    "toDeg": 25,
+    "durSec": 2,
+    "frames": 26
+   }
+  },
+  "tee-f.json": {
+   "bytes": 782480,
+   "nodeSec": 6.9,
+   "settleSec": 3.299999999999993,
+   "arm": {
+    "toDeg": 25,
+    "durSec": 2,
+    "frames": 26
+   }
+  },
+  "shirt-m.json": {
+   "bytes": 1097747,
+   "nodeSec": 21.7,
+   "settleSec": 3.299999999999993,
+   "arm": {
+    "toDeg": 25,
+    "durSec": 2,
+    "frames": 27
+   }
+  },
+  "shirt-m-b.json": {
+   "bytes": 1815661,
+   "nodeSec": 49.7,
+   "settleSec": 2.9999999999999942,
+   "arm": {
+    "toDeg": 25,
+    "durSec": 2,
+    "frames": 27
+   }
+  },
+  "shirt-f.json": {
+   "bytes": 1064829,
+   "nodeSec": 23.3,
+   "settleSec": 3.1999999999999935,
+   "arm": {
+    "toDeg": 25,
+    "durSec": 2,
+    "frames": 26
+   }
+  },
+  "shirt-cur-m.json": {
+   "bytes": 1064836,
+   "nodeSec": 19.2,
+   "settleSec": 2.8999999999999946,
+   "arm": {
+    "toDeg": 25,
+    "durSec": 2,
+    "frames": 26
+   }
+  },
+  "shirt-cur-m-b.json": {
+   "bytes": 1815666,
+   "nodeSec": 49.5,
+   "settleSec": 2.799999999999995,
+   "arm": {
+    "toDeg": 25,
+    "durSec": 2,
+    "frames": 27
+   }
+  },
+  "shirt-cur-f.json": {
+   "bytes": 1097752,
+   "nodeSec": 23.8,
+   "settleSec": 3.099999999999994,
+   "arm": {
+    "toDeg": 25,
+    "durSec": 2,
+    "frames": 27
+   }
+  },
+  "shirt-fit-f-slim.json": {
+   "bytes": 828605,
+   "nodeSec": 18.2,
+   "settleSec": 2.3999999999999964,
+   "arm": {
+    "toDeg": 25,
+    "durSec": 2,
+    "frames": 26
+   }
+  },
+  "shirt-fit-f-regular.json": {
+   "bytes": 831455,
+   "nodeSec": 17.4,
+   "settleSec": 2.499999999999996,
+   "arm": {
+    "toDeg": 25,
+    "durSec": 2,
+    "frames": 26
+   }
+  },
+  "shirt-fit-f-relaxed.json": {
+   "bytes": 932034,
+   "nodeSec": 17.8,
+   "settleSec": 2.799999999999995,
+   "arm": {
+    "toDeg": 25,
+    "durSec": 2,
+    "frames": 27
+   }
+  },
+  "shirt-fit-m-slim.json": {
+   "bytes": 1032527,
+   "nodeSec": 21.3,
+   "settleSec": 2.5999999999999956,
+   "arm": {
+    "toDeg": 25,
+    "durSec": 2,
+    "frames": 26
+   }
+  },
+  "shirt-fit-m-relaxed.json": {
+   "bytes": 147185,
+   "nodeSec": 16.9,
+   "settleSec": 3.399999999999993
+  },
+  "shirt-fit-f-regular-b.json": {
+   "bytes": 1375241,
+   "nodeSec": 32.3,
+   "settleSec": 2.3999999999999964,
+   "arm": {
+    "toDeg": 25,
+    "durSec": 2,
+    "frames": 26
+   }
+  },
+  "shirt-fit-f-slim-b.json": {
+   "bytes": 1372130,
+   "nodeSec": 34.7,
+   "settleSec": 2.499999999999996,
+   "arm": {
+    "toDeg": 25,
+    "durSec": 2,
+    "frames": 26
+   }
+  },
+  "shirt-fit-f-relaxed-b.json": {
+   "bytes": 1444522,
+   "nodeSec": 36.7,
+   "settleSec": 2.5999999999999956,
+   "arm": {
+    "toDeg": 25,
+    "durSec": 2,
+    "frames": 26
+   }
+  },
+  "shirt-m-v2.json": {
+   "bytes": 1078257,
+   "nodeSec": 17.7,
+   "settleSec": 3.099999999999994,
+   "arm": {
+    "toDeg": 25,
+    "durSec": 2,
+    "frames": 26
+   }
+  },
+  "shirt-m-b-v2.json": {
+   "bytes": 1771714,
+   "nodeSec": 48.8,
+   "settleSec": 2.9999999999999942,
+   "arm": {
+    "toDeg": 25,
+    "durSec": 2,
+    "frames": 26
+   }
+  },
+  "shirt-cur-m-v2.json": {
+   "bytes": 1078259,
+   "nodeSec": 19.2,
+   "settleSec": 2.8999999999999946,
+   "arm": {
+    "toDeg": 25,
+    "durSec": 2,
+    "frames": 26
+   }
+  },
+  "shirt-cur-m-b-v2.json": {
+   "bytes": 1771719,
+   "nodeSec": 49.5,
+   "settleSec": 2.8999999999999946,
+   "arm": {
+    "toDeg": 25,
+    "durSec": 2,
+    "frames": 26
+   }
+  }
+ }
+}

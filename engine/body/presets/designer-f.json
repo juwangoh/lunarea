@@ -1,0 +1,48 @@
+{
+ "id": "designer-f",
+ "label": "디자이너 샘플 여성",
+ "short": "여 178 · 84/61/89",
+ "sex": "f",
+ "source": "designer-sample",
+ "unit": "mm",
+ "measurements": {
+  "height": 1780,
+  "chest": 840,
+  "waist": 610,
+  "seat": 890,
+  "highBust": 800,
+  "underbust": 700,
+  "hips": 780,
+  "neck": 320,
+  "shoulderToShoulder": 385,
+  "shoulderSlope": 13,
+  "biceps": 250,
+  "wrist": 145,
+  "shoulderToElbow": 340,
+  "shoulderToWrist": 600,
+  "hpsToWaistBack": 410,
+  "waistToArmpit": 190,
+  "waistToSeat": 210,
+  "waistToFloor": 1100,
+  "inseam": 850,
+  "upperLeg": 510,
+  "knee": 330,
+  "ankle": 210,
+  "head": 550,
+  "bustSpan": 170,
+  "hpsToBust": 260
+ },
+ "shape": {
+  "bustProminence": 0.5,
+  "seatProjection": 0.5,
+  "bellyProjection": 0,
+  "backCurve": 0.3
+ },
+ "posture": {
+  "shoulderForward": 0,
+  "swayBack": 0,
+  "headForward": 0
+ },
+ "pose": "A",
+ "note": "research/body-01 2절 표. [유도] 값은 실물 대조 전 가정"
+}

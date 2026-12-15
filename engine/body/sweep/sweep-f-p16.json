@@ -1,0 +1,183 @@
+{
+ "id": "sweep-f-p16",
+ "label": "여 스윕 P16",
+ "short": "여 160 · 81/66/90",
+ "sex": "f",
+ "source": "sweep-assumed",
+ "unit": "mm",
+ "measurements": {
+  "height": 1600,
+  "chest": 805,
+  "waist": 660,
+  "seat": 895,
+  "highBust": 765,
+  "underbust": 675,
+  "hips": 805,
+  "neck": 305,
+  "shoulderToShoulder": 400,
+  "shoulderSlope": 13,
+  "biceps": 270,
+  "wrist": 145,
+  "shoulderToElbow": 306,
+  "shoulderToWrist": 525,
+  "hpsToWaistBack": 405,
+  "waistToArmpit": 188,
+  "waistToSeat": 189,
+  "waistToFloor": 989,
+  "inseam": 764,
+  "upperLeg": 513,
+  "knee": 332,
+  "ankle": 211,
+  "head": 550,
+  "bustSpan": 170,
+  "hpsToBust": 251
+ },
+ "shape": {
+  "bustProminence": 0.5,
+  "seatProjection": 0.5,
+  "bellyProjection": 0,
+  "backCurve": 0.3
+ },
+ "posture": {
+  "shoulderForward": 0,
+  "swayBack": 0,
+  "headForward": 0
+ },
+ "pose": "A",
+ "sweep": {
+  "axis": "chest",
+  "percentile": 16,
+  "z": -1,
+  "chestOnly": true,
+  "designer": "designer-f",
+  "basisOverall": "assumed",
+  "basis": {
+   "height": {
+    "basis": "derived",
+    "why": "평균 [SK8] + r·(SD키/SD가슴)·Δ가슴 [유도, r은 ANSUR II]",
+    "label": "유도"
+   },
+   "chest": {
+    "basis": "derived",
+    "why": "평균 + z·SD [SK8] p.56 (정규 가정)",
+    "label": "유도"
+   },
+   "waist": {
+    "basis": "derived",
+    "why": "8차 허리둘레 평균 [SK8] p.60 + 가슴 기울기 [유도, ANSUR II]",
+    "label": "유도"
+   },
+   "seat": {
+    "basis": "derived",
+    "why": "8차 엉덩이둘레 평균 [SK8] p.63 + 가슴 기울기 [유도, ANSUR II]",
+    "label": "유도"
+   },
+   "neck": {
+    "basis": "derived",
+    "why": "8차 20~29세 목둘레 p.47 평균 [SK8] + 4-2 기울기 [유도, ANSUR II]",
+    "label": "유도"
+   },
+   "shoulderToShoulder": {
+    "basis": "derived",
+    "why": "8차 20~29세 어깨사이길이 p.74 평균 [SK8] + 4-2 기울기 [유도, ANSUR II]",
+    "label": "유도"
+   },
+   "biceps": {
+    "basis": "derived",
+    "why": "8차 20~29세 편위팔둘레 p.51 평균 [SK8] + 4-2 기울기 [유도, ANSUR II]",
+    "label": "유도"
+   },
+   "wrist": {
+    "basis": "derived",
+    "why": "8차 20~29세 손목둘레 p.53 평균 [SK8] + 4-2 기울기 [유도, ANSUR II]",
+    "label": "유도"
+   },
+   "hpsToWaistBack": {
+    "basis": "derived",
+    "why": "8차 20~29세 목옆뒤허리둘레선길이 p.83 평균 [SK8] + 4-2 기울기 [유도, ANSUR II]",
+    "label": "유도"
+   },
+   "shoulderToWrist": {
+    "basis": "derived",
+    "why": "8차 20~29세 팔길이 p.91 평균 [SK8] + 4-2 기울기 [유도, ANSUR II]",
+    "label": "유도"
+   },
+   "highBust": {
+    "basis": "assumed",
+    "why": "가슴과의 차를 designer와 같게 [가정]",
+    "label": "가정"
+   },
+   "underbust": {
+    "basis": "assumed",
+    "why": "8차 평균 차(젖가슴아래−가슴) 유지 [가정]",
+    "label": "가정"
+   },
+   "hips": {
+    "basis": "assumed",
+    "why": "허리~엉덩이 내분 비율을 designer와 같게 [가정]",
+    "label": "가정"
+   },
+   "waistToArmpit": {
+    "basis": "assumed",
+    "why": "designer × 등길이 비 [가정]: 겨드랑이 높이 비율 유지",
+    "label": "가정"
+   },
+   "shoulderToElbow": {
+    "basis": "assumed",
+    "why": "designer × 키 비 [가정]",
+    "label": "가정"
+   },
+   "waistToSeat": {
+    "basis": "assumed",
+    "why": "designer × 키 비 [가정]",
+    "label": "가정"
+   },
+   "waistToFloor": {
+    "basis": "assumed",
+    "why": "designer × 키 비 [가정]",
+    "label": "가정"
+   },
+   "inseam": {
+    "basis": "assumed",
+    "why": "designer × 키 비 [가정]",
+    "label": "가정"
+   },
+   "upperLeg": {
+    "basis": "assumed",
+    "why": "designer × 엉덩이 비 [가정]",
+    "label": "가정"
+   },
+   "knee": {
+    "basis": "assumed",
+    "why": "designer × 엉덩이 비 [가정]",
+    "label": "가정"
+   },
+   "ankle": {
+    "basis": "assumed",
+    "why": "designer × 엉덩이 비 [가정]",
+    "label": "가정"
+   },
+   "hpsToBust": {
+    "basis": "assumed",
+    "why": "8차 평균 × 목옆뒤허리 길이 비 [가정]",
+    "label": "가정"
+   },
+   "shoulderSlope": {
+    "basis": "assumed",
+    "why": "designer 값 유지 [가정]",
+    "label": "가정"
+   },
+   "bustSpan": {
+    "basis": "assumed",
+    "why": "designer 값 유지 [가정]",
+    "label": "가정"
+   },
+   "head": {
+    "basis": "none",
+    "why": "designer 값 유지. B 검사에서 쓰지 않음 [근거 없음]",
+    "label": "근거 없음"
+   }
+  }
+ },
+ "note": "research/body-02 5절 + 갱신(12/2). 평균·SD·팔길이·목옆뒤허리·어깨사이·목·위팔·손목은 사이즈코리아 8차 통계표 [SK8]. 기울기는 ANSUR II [유도], 나머지 길이는 [가정]"
+}

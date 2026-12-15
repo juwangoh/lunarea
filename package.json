@@ -1,0 +1,32 @@
+{
+  "name": "pattern-tool",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node app/server.mjs"
+  },
+  "dependencies": {
+    "@freesewing/brian": "^4.10.2",
+    "@freesewing/config": "^4.10.2",
+    "@freesewing/core": "^4.10.2",
+    "@freesewing/models": "^4.10.2",
+    "@freesewing/plugin-bust": "^4.10.2",
+    "@freesewing/plugin-theme": "^4.10.2",
+    "@freesewing/plugin-transform": "^4.10.2",
+    "@freesewing/teagan": "^4.10.2",
+    "@modelcontextprotocol/ext-apps": "^1.7.5",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@resvg/resvg-js": "^2.6.2",
+    "puppeteer-core": "^25.18.1",
+    "three": "0.160.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@freesewing/plugin-flip": "^4.10.2",
+    "@freesewing/simon": "^4.10.2"
+  }
+}

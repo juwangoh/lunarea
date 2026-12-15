@@ -1,0 +1,52 @@
+{
+ "id": "designer-m",
+ "label": "디자이너 샘플 남성",
+ "short": "남 188 · 94/75/94",
+ "sex": "m",
+ "source": "designer-sample",
+ "unit": "mm",
+ "measurements": {
+  "height": 1880,
+  "chest": 940,
+  "waist": 750,
+  "seat": 940,
+  "highBust": 950,
+  "underbust": 920,
+  "hips": 820,
+  "neck": 375,
+  "shoulderToShoulder": 450,
+  "shoulderSlope": 12,
+  "biceps": 300,
+  "wrist": 170,
+  "shoulderToElbow": 370,
+  "shoulderToWrist": 650,
+  "hpsToWaistBack": 470,
+  "waistToArmpit": 220,
+  "waistToSeat": 230,
+  "waistToFloor": 1150,
+  "inseam": 890,
+  "upperLeg": 540,
+  "knee": 370,
+  "ankle": 230,
+  "head": 570,
+  "waistToHips": 120,
+  "hpsToBust": 270
+ },
+ "shape": {
+  "bustProminence": 0.15,
+  "seatProjection": 0.35,
+  "bellyProjection": 0,
+  "backCurve": 0.3
+ },
+ "posture": {
+  "shoulderForward": 0,
+  "swayBack": 0,
+  "headForward": 0
+ },
+ "pose": "A",
+ "note": "research/body-01 2절 표. [유도] 값은 실물 대조 전 가정",
+ "sources": {
+  "waistToHips": "[유도] 120 = 이 프리셋 hips(윗엉덩이) 정의 '허리 아래 12cm'(research/body-01 2절). 교차 확인: FreeSewing models cisMaleAdult 34·36(가슴 895·947) waistToHips 121·126(MIT, @freesewing/models 4.10.2). 셔츠 v1 Q7(2026-11-26)",
+  "hpsToBust": "[유도] 270 = FreeSewing models cisMaleAdult36(가슴 947 ≈ designer-m 940) hpsToBust 270(MIT). 등길이 비율(0.596 × 470)로는 280. 셔츠 Simon 골든 테스트·fromBody용, 셔츠 제도에는 영향 없음(Simon 단추 간격 split 전략에만 쓰임). 셔츠 v1 Q7(2026-11-26)"
+ }
+}

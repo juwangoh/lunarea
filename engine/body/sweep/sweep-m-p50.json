@@ -1,0 +1,183 @@
+{
+ "id": "sweep-m-p50",
+ "label": "남 스윕 P50",
+ "short": "남 175 · 101/83/97",
+ "sex": "m",
+ "source": "sweep-assumed",
+ "unit": "mm",
+ "measurements": {
+  "height": 1745,
+  "chest": 1005,
+  "waist": 825,
+  "seat": 970,
+  "highBust": 1015,
+  "underbust": 985,
+  "hips": 880,
+  "neck": 375,
+  "shoulderToShoulder": 455,
+  "shoulderSlope": 12,
+  "biceps": 330,
+  "wrist": 165,
+  "shoulderToElbow": 343,
+  "shoulderToWrist": 585,
+  "hpsToWaistBack": 470,
+  "waistToArmpit": 220,
+  "waistToSeat": 213,
+  "waistToFloor": 1067,
+  "inseam": 826,
+  "upperLeg": 557,
+  "knee": 382,
+  "ankle": 237,
+  "head": 570,
+  "waistToHips": 120,
+  "hpsToBust": 253
+ },
+ "shape": {
+  "bustProminence": 0.15,
+  "seatProjection": 0.35,
+  "bellyProjection": 0,
+  "backCurve": 0.3
+ },
+ "posture": {
+  "shoulderForward": 0,
+  "swayBack": 0,
+  "headForward": 0
+ },
+ "pose": "A",
+ "sweep": {
+  "axis": "chest",
+  "percentile": 50,
+  "z": 0,
+  "chestOnly": true,
+  "designer": "designer-m",
+  "basisOverall": "assumed",
+  "basis": {
+   "height": {
+    "basis": "sizekorea8",
+    "why": "8차 20~29세 평균 키 [SK8] p.17",
+    "label": "사이즈코리아 8차"
+   },
+   "chest": {
+    "basis": "sizekorea8",
+    "why": "8차 20~29세 가슴둘레 평균 [SK8] p.56",
+    "label": "사이즈코리아 8차"
+   },
+   "waist": {
+    "basis": "sizekorea8",
+    "why": "8차 허리둘레 평균 [SK8] p.60 + 가슴 기울기 [유도, ANSUR II]",
+    "label": "사이즈코리아 8차"
+   },
+   "seat": {
+    "basis": "sizekorea8",
+    "why": "8차 엉덩이둘레 평균 [SK8] p.63 + 가슴 기울기 [유도, ANSUR II]",
+    "label": "사이즈코리아 8차"
+   },
+   "neck": {
+    "basis": "sizekorea8",
+    "why": "8차 20~29세 목둘레 p.47 평균 [SK8]",
+    "label": "사이즈코리아 8차"
+   },
+   "shoulderToShoulder": {
+    "basis": "sizekorea8",
+    "why": "8차 20~29세 어깨사이길이 p.74 평균 [SK8]",
+    "label": "사이즈코리아 8차"
+   },
+   "biceps": {
+    "basis": "sizekorea8",
+    "why": "8차 20~29세 편위팔둘레 p.51 평균 [SK8]",
+    "label": "사이즈코리아 8차"
+   },
+   "wrist": {
+    "basis": "sizekorea8",
+    "why": "8차 20~29세 손목둘레 p.53 평균 [SK8]",
+    "label": "사이즈코리아 8차"
+   },
+   "hpsToWaistBack": {
+    "basis": "sizekorea8",
+    "why": "8차 20~29세 목옆뒤허리둘레선길이 p.83 평균 [SK8]",
+    "label": "사이즈코리아 8차"
+   },
+   "shoulderToWrist": {
+    "basis": "sizekorea8",
+    "why": "8차 20~29세 팔길이 p.91 평균 [SK8]",
+    "label": "사이즈코리아 8차"
+   },
+   "highBust": {
+    "basis": "assumed",
+    "why": "가슴과의 차를 designer와 같게 [가정]",
+    "label": "가정"
+   },
+   "underbust": {
+    "basis": "assumed",
+    "why": "가슴과의 차를 designer와 같게 [가정]",
+    "label": "가정"
+   },
+   "hips": {
+    "basis": "assumed",
+    "why": "허리~엉덩이 내분 비율을 designer와 같게 [가정]",
+    "label": "가정"
+   },
+   "waistToArmpit": {
+    "basis": "assumed",
+    "why": "designer × 등길이 비 [가정]: 겨드랑이 높이 비율 유지",
+    "label": "가정"
+   },
+   "shoulderToElbow": {
+    "basis": "assumed",
+    "why": "designer × 키 비 [가정]",
+    "label": "가정"
+   },
+   "waistToSeat": {
+    "basis": "assumed",
+    "why": "designer × 키 비 [가정]",
+    "label": "가정"
+   },
+   "waistToFloor": {
+    "basis": "assumed",
+    "why": "designer × 키 비 [가정]",
+    "label": "가정"
+   },
+   "inseam": {
+    "basis": "assumed",
+    "why": "designer × 키 비 [가정]",
+    "label": "가정"
+   },
+   "upperLeg": {
+    "basis": "assumed",
+    "why": "designer × 엉덩이 비 [가정]",
+    "label": "가정"
+   },
+   "knee": {
+    "basis": "assumed",
+    "why": "designer × 엉덩이 비 [가정]",
+    "label": "가정"
+   },
+   "ankle": {
+    "basis": "assumed",
+    "why": "designer × 엉덩이 비 [가정]",
+    "label": "가정"
+   },
+   "hpsToBust": {
+    "basis": "sizekorea8",
+    "why": "8차 목옆젖꼭지길이 평균 [SK8] p.84",
+    "label": "사이즈코리아 8차"
+   },
+   "shoulderSlope": {
+    "basis": "assumed",
+    "why": "designer 값 유지 [가정]",
+    "label": "가정"
+   },
+   "waistToHips": {
+    "basis": "assumed",
+    "why": "designer 값 유지 [가정]",
+    "label": "가정"
+   },
+   "head": {
+    "basis": "none",
+    "why": "designer 값 유지. B 검사에서 쓰지 않음 [근거 없음]",
+    "label": "근거 없음"
+   }
+  }
+ },
+ "note": "research/body-02 5절 + 갱신(12/2). 평균·SD·팔길이·목옆뒤허리·어깨사이·목·위팔·손목은 사이즈코리아 8차 통계표 [SK8]. 기울기는 ANSUR II [유도], 나머지 길이는 [가정]"
+}

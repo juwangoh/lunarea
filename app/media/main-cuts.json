@@ -1,0 +1,83 @@
+{
+  "_note": "메인 바퀴 컷(test/v6-main-cuts.mjs가 씀). settleSec = 봉제 시뮬 정착 시각(simInfo.settleSec). 정착한 컷만 넣는다.",
+  "cuts": [
+    {
+      "id": "regular",
+      "name": "REGULAR",
+      "item": "tee",
+      "file": "/app/media/main-regular.jpg",
+      "settleSec": 2.5,
+      "body": "designer-m",
+      "input": {
+        "chestHalfCm": 52,
+        "lengthCm": 71,
+        "shoulderCm": 47,
+        "hemHalfCm": 52,
+        "sleeveLengthCm": 20,
+        "bicepsHalfCm": 19.5,
+        "sleeveOpeningHalfCm": 16.5,
+        "neckWidthCm": 16.5,
+        "frontNeckDepthCm": 7.5,
+        "backNeckDepthCm": 1.6,
+        "neckbandHeightCm": 1.5
+      }
+    },
+    {
+      "id": "oversized",
+      "name": "OVERSIZED",
+      "item": "tee",
+      "file": "/app/media/main-oversized.jpg",
+      "settleSec": 2.6,
+      "body": "designer-m",
+      "input": {
+        "chestHalfCm": 61.5,
+        "lengthCm": 69.5,
+        "shoulderCm": 55
+      }
+    },
+    {
+      "id": "crop",
+      "name": "CROP",
+      "item": "tee",
+      "file": "/app/media/main-crop.jpg",
+      "settleSec": 3.7,
+      "body": "designer-m",
+      "input": {
+        "chestHalfCm": 56,
+        "lengthCm": 52,
+        "shoulderCm": 50
+      }
+    },
+    {
+      "id": "shirt",
+      "name": "SHIRT",
+      "item": "shirt",
+      "file": "/app/media/main-shirt.jpg",
+      "settleSec": 1.9,
+      "body": "designer-m",
+      "input": {
+        "collarCm": 38.3,
+        "chestHalfCm": 54,
+        "waistHalfCm": 49,
+        "hemHalfCm": 50,
+        "lengthCm": 74,
+        "shoulderCm": 46,
+        "sleeveLengthCm": 67.3,
+        "bicepsHalfCm": 19.4,
+        "cuffCm": 20.4,
+        "cuffHeightCm": 6.5,
+        "yokeDepthCm": 9.7,
+        "standHeightCm": 3,
+        "collarHeightCm": 3.7,
+        "collarPointCm": 5.6,
+        "placketWidthCm": 3,
+        "buttonPlacketCm": 1.9,
+        "armholeDepthCm": 27.1,
+        "sleevePlacketCm": 16.3,
+        "buttons": 7,
+        "shoulderSlopeDeg": 12,
+        "seamAllowanceCm": 1
+      }
+    }
+  ]
+}

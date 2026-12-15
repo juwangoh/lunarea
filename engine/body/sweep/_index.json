@@ -1,0 +1,41 @@
+{
+ "version": "sweep-1",
+ "basis": "assumed",
+ "note": "scripts/build-sweep-bodies.mjs로 생성. 직접 고치지 않는다",
+ "steps": {
+  "m": [
+   "sweep-m-p05",
+   "sweep-m-p16",
+   "sweep-m-p31",
+   "sweep-m-p50",
+   "sweep-m-p69",
+   "sweep-m-p84",
+   "sweep-m-p95"
+  ],
+  "f": [
+   "sweep-f-p05",
+   "sweep-f-p16",
+   "sweep-f-p31",
+   "sweep-f-p50",
+   "sweep-f-p69",
+   "sweep-f-p84",
+   "sweep-f-p95"
+  ]
+ },
+ "tall": {
+  "m": "sweep-m-p50-tall",
+  "f": "sweep-f-p50-tall"
+ },
+ "reps": {
+  "m": [
+   "sweep-m-p05",
+   "sweep-m-p50",
+   "sweep-m-p95"
+  ],
+  "f": [
+   "sweep-f-p05",
+   "sweep-f-p50",
+   "sweep-f-p95"
+  ]
+ }
+}

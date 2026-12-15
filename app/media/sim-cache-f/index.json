@@ -1,0 +1,85 @@
+{
+ "_note": "scripts/precompute-fabric.mjs가 씀(F 원단 비교). keys: silhouette.js keyOf(패턴|프리셋 id|몸) → 파일. 표준 티(가슴 52·기장 71)만. 시연 캐시(sim-cache)와 별도 폴더",
+ "keys": {
+  "{\"chestHalf\":520,\"length\":710,\"shoulder\":470,\"hemHalf\":520,\"bicepsHalf\":195,\"sleeveLength\":200,\"sleeveOpeningHalf\":165,\"neckWidth\":165,\"frontNeckDepth\":75,\"backNeckDepth\":16,\"neckbandHeight\":15,\"armholeDepth\":260}|ray-sj-160|designer-m": "tee-ray-sj-160-m.json",
+  "{\"chestHalf\":520,\"length\":710,\"shoulder\":470,\"hemHalf\":520,\"bicepsHalf\":195,\"sleeveLength\":200,\"sleeveOpeningHalf\":165,\"neckWidth\":165,\"frontNeckDepth\":75,\"backNeckDepth\":16,\"neckbandHeight\":15,\"armholeDepth\":260}|ray-sj-160|designer-f": "tee-ray-sj-160-f.json",
+  "{\"chestHalf\":520,\"length\":710,\"shoulder\":470,\"hemHalf\":520,\"bicepsHalf\":195,\"sleeveLength\":200,\"sleeveOpeningHalf\":165,\"neckWidth\":165,\"frontNeckDepth\":75,\"backNeckDepth\":16,\"neckbandHeight\":15,\"armholeDepth\":260}|cot-sj-170|designer-m": "tee-cot-sj-170-m.json",
+  "{\"chestHalf\":520,\"length\":710,\"shoulder\":470,\"hemHalf\":520,\"bicepsHalf\":195,\"sleeveLength\":200,\"sleeveOpeningHalf\":165,\"neckWidth\":165,\"frontNeckDepth\":75,\"backNeckDepth\":16,\"neckbandHeight\":15,\"armholeDepth\":260}|cot-sj-170|designer-f": "tee-cot-sj-170-f.json",
+  "{\"chestHalf\":520,\"length\":710,\"shoulder\":470,\"hemHalf\":520,\"bicepsHalf\":195,\"sleeveLength\":200,\"sleeveOpeningHalf\":165,\"neckWidth\":165,\"frontNeckDepth\":75,\"backNeckDepth\":16,\"neckbandHeight\":15,\"armholeDepth\":260}|cot-sj-220|designer-m": "tee-cot-sj-220-m.json",
+  "{\"chestHalf\":520,\"length\":710,\"shoulder\":470,\"hemHalf\":520,\"bicepsHalf\":195,\"sleeveLength\":200,\"sleeveOpeningHalf\":165,\"neckWidth\":165,\"frontNeckDepth\":75,\"backNeckDepth\":16,\"neckbandHeight\":15,\"armholeDepth\":260}|cot-sj-220|designer-f": "tee-cot-sj-220-f.json",
+  "{\"chestHalf\":520,\"length\":710,\"shoulder\":470,\"hemHalf\":520,\"bicepsHalf\":195,\"sleeveLength\":200,\"sleeveOpeningHalf\":165,\"neckWidth\":165,\"frontNeckDepth\":75,\"backNeckDepth\":16,\"neckbandHeight\":15,\"armholeDepth\":260}|cot-sj-270|designer-m": "tee-cot-sj-270-m.json",
+  "{\"chestHalf\":520,\"length\":710,\"shoulder\":470,\"hemHalf\":520,\"bicepsHalf\":195,\"sleeveLength\":200,\"sleeveOpeningHalf\":165,\"neckWidth\":165,\"frontNeckDepth\":75,\"backNeckDepth\":16,\"neckbandHeight\":15,\"armholeDepth\":260}|cot-sj-270|designer-f": "tee-cot-sj-270-f.json"
+ },
+ "files": {
+  "tee-ray-sj-160-m.json": {
+   "bytes": 104700,
+   "nodeSec": 3.9,
+   "settleSec": 2.9999999999999942,
+   "fabricId": "ray-sj-160"
+  },
+  "tee-ray-sj-160-f.json": {
+   "bytes": 104701,
+   "nodeSec": 4.3,
+   "settleSec": 2.8999999999999946,
+   "fabricId": "ray-sj-160"
+  },
+  "tee-cot-sj-170-m.json": {
+   "bytes": 104698,
+   "nodeSec": 4.2,
+   "settleSec": 3.099999999999994,
+   "fabricId": "cot-sj-170"
+  },
+  "tee-cot-sj-170-f.json": {
+   "bytes": 104700,
+   "nodeSec": 4.4,
+   "settleSec": 3.299999999999993,
+   "fabricId": "cot-sj-170"
+  },
+  "tee-cot-sj-220-m.json": {
+   "bytes": 104697,
+   "nodeSec": 4.6,
+   "settleSec": 4.099999999999991,
+   "fabricId": "cot-sj-220"
+  },
+  "tee-cot-sj-220-f.json": {
+   "bytes": 104698,
+   "nodeSec": 4.3,
+   "settleSec": 3.099999999999994,
+   "fabricId": "cot-sj-220"
+  },
+  "tee-cot-sj-270-m.json": {
+   "bytes": 104703,
+   "nodeSec": 3.9,
+   "settleSec": 2.9999999999999942,
+   "fabricId": "cot-sj-270"
+  },
+  "tee-cot-sj-270-f.json": {
+   "bytes": 104702,
+   "nodeSec": 7.9,
+   "settleSec": 9.700000000000061,
+   "fabricId": "cot-sj-270"
+  }
+ },
+ "fabrics": {
+  "ray-sj-160": {
+   "name": "레이온·모달 저지",
+   "gsm": 160,
+   "drapePct": 18
+  },
+  "cot-sj-170": {
+   "name": "면 싱글저지 미들",
+   "gsm": 170,
+   "drapePct": 32
+  },
+  "cot-sj-220": {
+   "name": "면 헤비 저지",
+   "gsm": 220,
+   "drapePct": 42
+  },
+  "cot-sj-270": {
+   "name": "면 슈퍼 헤비",
+   "gsm": 270,
+   "drapePct": 55
+  }
+ }
+}

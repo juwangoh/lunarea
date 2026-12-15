@@ -1,0 +1,12 @@
+# Render 무료 웹 서비스(Blueprint, Docker). Render가 PORT를 정해 주고, 앱은 HOST=0.0.0.0으로 그 포트를 받는다.
+# Dockerfile이 Node 22 + Chromium(인쇄 묶음 PDF용)을 설치한다.
+services:
+  - type: web
+    name: lunarea
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /
+    envVars:
+      - key: HOST
+        value: 0.0.0.0

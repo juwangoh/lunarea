@@ -1,0 +1,33 @@
+/* PAPAYA SLICE 모드 손 CSS(12/14 B1). app/brand.js가 ?brand=papaya일 때만 brand-papaya.gen.css(자동 생성 색 덮어쓰기) 다음에 불러온다.
+   레이아웃은 그대로, CMF만: 따뜻한 흰 바탕(Cloud Dancer 계열) · 씨앗 갈색 글자 · 포인트 하나 = 파파야 코랄.
+   코랄 네 단계(같은 색상): --pp-coral 로고 · 큰 면(장식) / --pp-coral-ui 선 · 점 · 막대(3:1↑) / --pp-coral-text 작은 글자(4.5:1↑) / --pp-coral-d 어두운 바탕(4.5:1↑).
+   대비 수치는 test/brand-1214.mjs가 잰다. 21st 구조 참고: Theme Switcher(@ncdai 6609 — 루트 속성 하나로 테마를 첫 그림 전에 고정) · Sky Lockup(@snapcn.dev 49702 — 심볼 + 워드마크 한 줄 잠금) */
+html[data-brand="papaya"] {
+  --pp-coral: #F2784B; --pp-coral-ui: #DD5A2B; --pp-coral-text: #B4441A; --pp-coral-d: #FF8A5C;
+  --pp-seed: #2B1B12; --pp-cream: #F0EDE7; --pp-ink: #1F140E; --pp-mute: #92887F; --pp-grid: #D4CEC7;
+}
+
+/* ---------- 로고 잠금: LUNAREA 상자 규격 그대로(높이 --lk · 왼쪽 .36 · 오른쪽 .3 · 글자 .47 · 자간 .08em). 심볼 = 상자 높이의 64%, 심볼 ↔ 글자 .24 ---------- */
+html[data-brand="papaya"] .lk { gap: calc(var(--lk) * .24); }
+html[data-brand="papaya"] .lk .pp-mark { flex: none; width: calc(var(--lk) * .64); height: calc(var(--lk) * .64); display: block; }
+html[data-brand="papaya"] .lk .pp-flesh { fill: var(--pp-coral); }
+html[data-brand="papaya"] .lk .pp-cav { fill: var(--lk-bg, var(--fg)); stroke: var(--lk-bg, var(--fg)); }   /* 씨방 = 상자 바탕색 → 단면이 뚫린 것처럼 */
+html[data-brand="papaya"] .lk .pp-word { display: block; }
+html[data-brand="papaya"] .lk-sub { display: none; }   /* 부제 없음(사용자 결정) — 메인 로고 옆 'pattern' 빼기 */
+
+/* ---------- 2D 도면(engine/draft/svg.mjs는 바이트 그대로 — 화면에서만 CSS가 속성 색을 덮는다) ---------- */
+html[data-brand="papaya"] svg [stroke="#D3261C"] { stroke: var(--pp-coral-ui); }
+html[data-brand="papaya"] svg [fill="#D3261C"] { fill: var(--pp-coral-text); }   /* 바뀐 선 번호 원: 흰 번호 글자 4.5:1 */
+html[data-brand="papaya"] svg [stroke="#111111"], html[data-brand="papaya"] svg [stroke="#0E0E0E"] { stroke: var(--pp-seed); }
+html[data-brand="papaya"] svg [fill="#111111"], html[data-brand="papaya"] svg [fill="#111"] { fill: var(--pp-seed); }
+html[data-brand="papaya"] svg [stroke="#8a8a86"], html[data-brand="papaya"] svg [stroke="#8a8a8a"] { stroke: var(--pp-mute); }
+html[data-brand="papaya"] svg [stroke="#CFCFCB"] { stroke: var(--pp-grid); }
+html[data-brand="papaya"] svg .t-name, html[data-brand="papaya"] svg .t-dim { fill: var(--pp-seed); }
+html[data-brand="papaya"] svg .t-sub, html[data-brand="papaya"] svg .t-cap { fill: #6F6359; }   /* 작은 회색 글자: 종이 위 4.5:1↑(#8a8a86 대신) */
+
+/* ---------- JS가 넣는 CSS의 빨강 고정값(grade.js · fit-ui.js는 var(--c-red, …) 대부분, 이 한 곳만 고정) ---------- */
+html[data-brand="papaya"] #grView .gr-cap i.r { border-color: var(--c-red); }
+
+/* ---------- 검정 바탕 영상 · 렌더(메인 영상 · 시작 01 품목 3D 컷): 가장 어두운 곳만 잉크 갈색으로 들어 올린다(영상 · 그림에 lighten — 칸 바탕 갈색과 채널별 최댓값 → 밝은 옷 · 원단 픽셀은 그대로, blur 없음) ---------- */
+html[data-brand="papaya"] .main-plate, html[data-brand="papaya"] .pick .thumb.g3d { isolation: isolate; }
+html[data-brand="papaya"] .main-plate img, html[data-brand="papaya"] .main-plate video, html[data-brand="papaya"] .pick .thumb.g3d img { mix-blend-mode: lighten; }   /* 바탕(잉크 갈색)과 채널별 최댓값 */

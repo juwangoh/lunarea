@@ -1,0 +1,149 @@
+{
+ "_note": "scripts/precompute-pose.mjs가 씀(N3 시뮬 포즈). keys: silhouette.js keyOf → { 포즈 → 파일 }. 형식 = sim-cache-m(arm.track · preLower), gzip. 기본 포즈는 여기 없음(sim-cache-m 그대로)",
+ "poses": {
+  "down": {
+   "name": "손 내리기",
+   "deg": 20
+  },
+  "open": {
+   "name": "양팔 벌리기",
+   "deg": 90
+  },
+  "raise": {
+   "name": "손 들기",
+   "deg": 110
+  }
+ },
+ "keys": {
+  "{\"chestHalf\":520,\"length\":710,\"shoulder\":470,\"hemHalf\":520,\"bicepsHalf\":195,\"sleeveLength\":200,\"sleeveOpeningHalf\":165,\"neckWidth\":165,\"frontNeckDepth\":75,\"backNeckDepth\":16,\"neckbandHeight\":15,\"armholeDepth\":260}|cot-sj-170|designer-m": {
+   "down": "down-tee-m.json.gz",
+   "open": "open-tee-m.json.gz",
+   "raise": "raise-tee-m.json.gz"
+  },
+  "{\"chestHalf\":520,\"length\":710,\"shoulder\":470,\"hemHalf\":520,\"bicepsHalf\":195,\"sleeveLength\":200,\"sleeveOpeningHalf\":165,\"neckWidth\":165,\"frontNeckDepth\":75,\"backNeckDepth\":16,\"neckbandHeight\":15,\"armholeDepth\":260}|cot-sj-170|designer-f": {
+   "down": "down-tee-f.json.gz",
+   "open": "open-tee-f.json.gz",
+   "raise": "raise-tee-f.json.gz"
+  },
+  "{\"collar\":382.83,\"chestHalf\":539.99,\"chestHalfUnderarm\":542.59,\"waistHalf\":490,\"hemHalf\":500,\"length\":740,\"shoulder\":460,\"sleeveLength\":672.99,\"bicepsHalf\":194,\"cuff\":204,\"cuffHeight\":65,\"yokeDepth\":97,\"standHeight\":30,\"collarHeight\":37,\"collarPoint\":56,\"placketWidth\":30,\"buttonPlacket\":19,\"armholeDepth\":271,\"sleevePlacket\":163,\"capHeight\":137.89,\"neckLen\":382.83,\"buttons\":7}|cot-broad-110|designer-m|{\"backStyle\":\"plain\",\"cuffStyle\":\"angled\",\"buttons\":7}": {
+   "down": "down-shirt-m.json.gz",
+   "open": "open-shirt-m.json.gz"
+  },
+  "{\"collar\":382.83,\"chestHalf\":539.99,\"chestHalfUnderarm\":542.59,\"waistHalf\":490,\"hemHalf\":500,\"length\":740,\"shoulder\":460,\"sleeveLength\":672.99,\"bicepsHalf\":194,\"cuff\":204,\"cuffHeight\":65,\"yokeDepth\":97,\"standHeight\":30,\"collarHeight\":37,\"collarPoint\":56,\"placketWidth\":30,\"buttonPlacket\":19,\"armholeDepth\":271,\"sleevePlacket\":163,\"capHeight\":137.89,\"neckLen\":382.83,\"buttons\":7}|cot-broad-110|designer-f|{\"backStyle\":\"plain\",\"cuffStyle\":\"angled\",\"buttons\":7}": {
+   "down": "down-shirt-f.json.gz",
+   "open": "open-shirt-f.json.gz"
+  }
+ },
+ "files": {
+  "down-tee-m.json.gz": {
+   "bytes": 324744,
+   "pose": "down",
+   "deg": 20,
+   "durSec": 2,
+   "frames": 26,
+   "lowerSec": 3.099999999999994,
+   "nodeSec": 5.7,
+   "pass": true
+  },
+  "open-tee-m.json.gz": {
+   "bytes": 750661,
+   "pose": "open",
+   "deg": 90,
+   "durSec": 4.58,
+   "frames": 50,
+   "lowerSec": 5.699999999999985,
+   "nodeSec": 8.4,
+   "pass": true
+  },
+  "raise-tee-m.json.gz": {
+   "bytes": 1017559,
+   "pose": "raise",
+   "deg": 110,
+   "durSec": 6.25,
+   "frames": 68,
+   "lowerSec": 7.399999999999979,
+   "nodeSec": 10.1,
+   "pass": true
+  },
+  "down-tee-f.json.gz": {
+   "bytes": 300780,
+   "pose": "down",
+   "deg": 20,
+   "durSec": 2,
+   "frames": 27,
+   "lowerSec": 3.4999999999999925,
+   "nodeSec": 7.2,
+   "pass": true
+  },
+  "open-tee-f.json.gz": {
+   "bytes": 750572,
+   "pose": "open",
+   "deg": 90,
+   "durSec": 4.58,
+   "frames": 51,
+   "lowerSec": 5.899999999999984,
+   "nodeSec": 9.2,
+   "pass": true
+  },
+  "raise-tee-f.json.gz": {
+   "bytes": 1022415,
+   "pose": "raise",
+   "deg": 110,
+   "durSec": 6.25,
+   "frames": 68,
+   "lowerSec": 7.299999999999979,
+   "nodeSec": 10.6,
+   "pass": true
+  },
+  "down-shirt-m.json.gz": {
+   "bytes": 729041,
+   "pose": "down",
+   "deg": 20,
+   "durSec": 2,
+   "frames": 26,
+   "lowerSec": 3.299999999999993,
+   "nodeSec": 19.7,
+   "pass": true
+  },
+  "open-shirt-m.json.gz": {
+   "bytes": 1285705,
+   "pose": "open",
+   "deg": 90,
+   "durSec": 4.58,
+   "frames": 50,
+   "lowerSec": 5.699999999999985,
+   "nodeSec": 25.5,
+   "pass": true
+  },
+  "down-shirt-f.json.gz": {
+   "bytes": 751892,
+   "pose": "down",
+   "deg": 20,
+   "durSec": 2,
+   "frames": 27,
+   "lowerSec": 3.399999999999993,
+   "nodeSec": 21.6,
+   "pass": true
+  },
+  "open-shirt-f.json.gz": {
+   "bytes": 1311640,
+   "pose": "open",
+   "deg": 90,
+   "durSec": 4.58,
+   "frames": 51,
+   "lowerSec": 5.799999999999985,
+   "nodeSec": 37.3,
+   "pass": true
+  }
+ },
+ "fail": {
+  "{\"chestHalf\":520,\"length\":710,\"shoulder\":470,\"hemHalf\":520,\"bicepsHalf\":195,\"sleeveLength\":200,\"sleeveOpeningHalf\":165,\"neckWidth\":165,\"frontNeckDepth\":75,\"backNeckDepth\":16,\"neckbandHeight\":15,\"armholeDepth\":260}|cot-sj-170|designer-m": {},
+  "{\"chestHalf\":520,\"length\":710,\"shoulder\":470,\"hemHalf\":520,\"bicepsHalf\":195,\"sleeveLength\":200,\"sleeveOpeningHalf\":165,\"neckWidth\":165,\"frontNeckDepth\":75,\"backNeckDepth\":16,\"neckbandHeight\":15,\"armholeDepth\":260}|cot-sj-170|designer-f": {},
+  "{\"collar\":382.83,\"chestHalf\":539.99,\"chestHalfUnderarm\":542.59,\"waistHalf\":490,\"hemHalf\":500,\"length\":740,\"shoulder\":460,\"sleeveLength\":672.99,\"bicepsHalf\":194,\"cuff\":204,\"cuffHeight\":65,\"yokeDepth\":97,\"standHeight\":30,\"collarHeight\":37,\"collarPoint\":56,\"placketWidth\":30,\"buttonPlacket\":19,\"armholeDepth\":271,\"sleevePlacket\":163,\"capHeight\":137.89,\"neckLen\":382.83,\"buttons\":7}|cot-broad-110|designer-m|{\"backStyle\":\"plain\",\"cuffStyle\":\"angled\",\"buttons\":7}": {
+   "raise": "천 교차 0 → 4"
+  },
+  "{\"collar\":382.83,\"chestHalf\":539.99,\"chestHalfUnderarm\":542.59,\"waistHalf\":490,\"hemHalf\":500,\"length\":740,\"shoulder\":460,\"sleeveLength\":672.99,\"bicepsHalf\":194,\"cuff\":204,\"cuffHeight\":65,\"yokeDepth\":97,\"standHeight\":30,\"collarHeight\":37,\"collarPoint\":56,\"placketWidth\":30,\"buttonPlacket\":19,\"armholeDepth\":271,\"sleevePlacket\":163,\"capHeight\":137.89,\"neckLen\":382.83,\"buttons\":7}|cot-broad-110|designer-f|{\"backStyle\":\"plain\",\"cuffStyle\":\"angled\",\"buttons\":7}": {
+   "raise": "다시 정착 못 함(21.3초) · 천 교차 0 → 17"
+  }
+ }
+}
