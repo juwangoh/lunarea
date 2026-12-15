@@ -2034,12 +2034,19 @@ function shirtInput() { const v = { ...(wiz.base || {}), ...wizInput() }; if (v.
 const shirtOptions = () => ({ backStyle: wiz.opts.backStyle, cuffStyle: wiz.opts.cuffStyle, ...(wiz.opts.hemStyle === 'curved' ? { hemStyle: 'curved' } : {}), buttons: wiz.opts.buttons })   // 직선 밑단(기본)은 보내지 않는다(엔진도 기본은 options에 안 적음)
 // 셔츠 엔진이 연결됐는지: 읽기 전용 미리보기에 item을 붙여 보내 셔츠 Garment가 돌아오는지만 본다(상태는 바뀌지 않는다). null 모름 · true 연결 · false 아직 없음
 let shirtEngine = null
+// 12/15: 서버가 바쁘거나 늦으면(웹 무료 서버) '엔진 없음'으로 굳히지 않는다 — 된 것만 기억하고, 바쁨·끊김은 쉬었다 3번까지 다시 묻는다
 async function shirtEngineReady() {
-  if (shirtEngine !== null) return shirtEngine
+  if (shirtEngine) return true
   const S = SHIRT_STD
-  const r = await post('/api/preview', { item: 'shirt', input: { collarCm: S.collarCm, chestHalfCm: S.chestHalfCm, lengthCm: S.lengthCm, sleeveLengthCm: S.sleeveLengthCm } }).catch(() => null)
-  return (shirtEngine = r?.garment?.item === 'shirt')
+  for (let i = 0; i < 3; i++) {
+    const r = await post('/api/preview', { item: 'shirt', input: { collarCm: S.collarCm, chestHalfCm: S.chestHalfCm, lengthCm: S.lengthCm, sleeveLengthCm: S.sleeveLengthCm } }).catch(() => null)
+    if (r?.garment?.item === 'shirt') return (shirtEngine = true)
+    if (r && r.ok === false && !r.busy) return false   // 서버가 분명히 '셔츠 못 그림'이라고 답한 경우만 엔진 없음
+    await new Promise((res) => setTimeout(res, 1500 * (i + 1)))
+  }
+  return null   // 끝내 답이 없음 = 서버가 바쁨(엔진 없음과 구분)
 }
+const shirtNotReadySay = (ok) => guide.say(ok === null ? '서버가 잠시 바빠요. 몇 초 뒤 다시 눌러 주세요.' : lines.shirt.noEngine, { state: 'asking' })
 const fabOf = () => fabrics.find((x) => x.id === wiz.fabricId)
 const fabShort = (f) => f.name.replace(/^면 /, '')
 // 니트 스와치(r3 2-3): 조용한 저지 겉면 — 세로 골(wale)을 이루는 V 코가 낮은 대비의 회색으로 놓인다. 정보는 무게 하나:
@@ -2370,7 +2377,7 @@ async function wizNext() {
   const shirt = isShirt(), input = shirt ? shirtInput() : wiz.size !== 'M' && wiz.base ? { ...wiz.base, ...wizInput(), sizeLabel: wiz.size } : wizInput()   // 12/11 N1: M이 아닌 사이즈 = 그 사이즈 전체 입력 + 칸 값 + 사이즈 표시
   guide.say(lines.thinking.create, { state: 'thinking' })
   // 셔츠: 엔진이 연결돼 있을 때만 만든다(없으면 티셔츠 엔진이 같은 키를 읽어 티셔츠를 만들어 버린다)
-  if (shirt && !(await shirtEngineReady())) { guide.say(lines.shirt.noEngine, { state: 'asking' }); return }
+  if (shirt) { const ok = await shirtEngineReady(); if (!ok) { shirtNotReadySay(ok); return } }
   // 로딩 버튼(controls 1-3): 1초 넘게 걸릴 때만 ↵ 자리에 점 로딩, 그동안 두 번 누르기 막음
   const body = wizBody(), prevBody = view?.bodyId || 'designer-m', pickId = wiz.bodyId || (wiz.fresh ? body.id : null), moveBody = pickId && pickId !== prevBody   // 시작에서 고른 몸(시작하기로 들어왔으면 표준 몸, 그 밖은 지금 몸 그대로)
   const label = shirt && wiz.fit ? { label: fitLabel(body, wiz.fit) } : {}
@@ -2390,7 +2397,7 @@ async function wizNext() {
 // ── PC1 12/13 사진 카피(시작 03의 '사진으로 카피'): 화면 · 계산은 app/photo/*(누를 때 불러온다). 표준 패턴을 만든 뒤 사진을 따라 선을 고치고 작업실로 넘어간다 ──
 async function openPhoto(btn) {
   const shirt = isShirt()
-  if (shirt && !(await shirtEngineReady())) { guide.say(lines.shirt.noEngine, { state: 'asking' }); return }
+  if (shirt) { const ok = await shirtEngineReady(); if (!ok) { shirtNotReadySay(ok); return } }
   let m; try { m = await import('/app/photo/ui.js') } catch (e) { console.error('[photo]', e); toast('사진 카피 화면을 불러오지 못했어요'); return }
   const body = wizBody(), prevBody = view?.bodyId || 'designer-m', pickId = wiz.bodyId || (wiz.fresh ? body.id : null)
   m.openPhotoCopy({ item: shirt ? 'shirt' : 'tshirt', size: wiz.size, opener: btn, post, fabricId: wiz.fabricId, live: liveSet, options: shirt ? shirtOptions() : undefined, bodyId: pickId && pickId !== prevBody ? pickId : null,
