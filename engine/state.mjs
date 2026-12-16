@@ -20,12 +20,17 @@ import { draftRec, withParts } from './calc/view.mjs' // Q 12/15: draftRec · wi
 export const stateDir = () => path.resolve(process.env.PATTERN_STATE_DIR || fileURLToPath(new URL('../state/', import.meta.url))) // 12/15 W: .pathname은 Windows에서 /C:/… · 한글 %인코딩으로 깨짐
 const cur = () => path.join(stateDir(), 'current.json')
 const hist = (v) => path.join(stateDir(), 'history', `v${String(v).padStart(3, '0')}.json`)
-const write = (f, o) => { fs.mkdirSync(path.dirname(f), { recursive: true }); const tmp = f + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(o)); fs.renameSync(tmp, f) }
+const write = (f, o) => { if (mem) throw new Error('읽기 전용 상태(local/run)'); fs.mkdirSync(path.dirname(f), { recursive: true }); const tmp = f + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(o)); fs.renameSync(tmp, f) }
 
+// L 12/16 ?local=1: 상태가 방문자 브라우저에 있을 때 서버가 PDF만 대신 만든다(app/server.mjs POST /api/local/run). 그 한 번의 동기 구간 동안만 보낸 상태를 읽는다(파일은 읽지도 쓰지도 않음). 평소 null = 예전 그대로
+let mem = null
+export function withMemState(m, fn) { const prev = mem; mem = m; try { return fn() } finally { mem = prev } }
 export function readState() {
+  if (mem) return mem.state ? JSON.parse(JSON.stringify(mem.state)) : null
   try { return JSON.parse(fs.readFileSync(cur(), 'utf8')) } catch { return null }
 }
 export function readVersion(v) {
+  if (mem) { const r = mem.recs?.[v]; return r ? JSON.parse(JSON.stringify(r)) : null }
   try { return JSON.parse(fs.readFileSync(hist(v), 'utf8')) } catch { return null }
 }
 const event = (type, source, extra = {}) => ({ type, source, at: Date.now(), ...extra })

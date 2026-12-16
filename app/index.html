@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="/app/style-v6.css">
 <script>addEventListener('pageshow', (e) => { if (e.persisted) location.reload() })</script><!-- 12/15 N1: 뒤로/앞으로로 되살린 옛 페이지(bfcache)는 새로 받는다. 정적 파일은 server.mjs가 no-store로 보냄 -->
 <script src="/app/brand.js"></script><!-- 12/14 B1: ?brand=papaya → PAPAYA SLICE 모드(색 · 로고 · 탭 제목 · 출력 머리말). 기본 LUNAREA는 아무것도 안 바뀜 -->
+<script src="/app/local/boot.js"></script><!-- L 12/16: ?local=1 → 계산 · 상태를 이 브라우저에서(Worker + IndexedDB). 기본(꺼짐)은 아무것도 안 바뀜 -->
 <script type="importmap">
 { "imports": {
   "three": "/app/vendor/three/build/three.module.js",

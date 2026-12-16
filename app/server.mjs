@@ -43,7 +43,7 @@ export const HOST = process.env.HOST || '127.0.0.1' // 웹 호스팅(Render 등)
 // 12/15 N2: 작업지시서 날짜는 이 기기 날짜(한국 시각). toISOString은 UTC라 00:00~09:00에 하루 전 날짜가 찍혔다(출력 표제란 날짜와 어긋남)
 const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' }
-const PUBLIC = ['app', 'engine/draft', 'engine/body', 'engine/sim', 'engine/ir', 'engine/verify', 'engine/parts', 'engine/color', 'engine/grade', 'engine/edit', 'engine/fabric', 'engine/modify.mjs', 'engine/calc', 'engine/sweep', 'engine/fit', 'engine/export/dxf.mjs', 'data/fit']   // engine/ir: 시뮬 워커가 SimGarment 어댑터(to-legacy.mjs)를 읽는다. engine/verify: 출처 이름표(sources.mjs)를 화면 각주가 읽는다(읽기 전용 정적 파일). P 12/15 engine/edit · engine/fabric · engine/modify.mjs(핸들 선언이 읽음): 사진 카피를 방문자 브라우저(Worker)에서 계산할 때 읽는다. Q 12/15 engine/calc · engine/sweep(체형 스윕 몸) · engine/fit · engine/export/dxf.mjs(그레이딩 표 다각형) · data/fit(브랜드 시드): 그레이딩 · 검증을 브라우저에서 계산할 때 읽는다
+const PUBLIC = ['app', 'engine/draft', 'engine/body', 'engine/sim', 'engine/ir', 'engine/verify', 'engine/parts', 'engine/color', 'engine/grade', 'engine/edit', 'engine/fabric', 'engine/modify.mjs', 'engine/calc', 'engine/sweep', 'engine/fit', 'engine/export/dxf.mjs', 'data/fit', 'engine/state.mjs', 'engine/repair', 'engine/export/sewing-pdf.mjs', 'engine/export/pdf-writer.mjs']   // L 12/16 engine/state.mjs · engine/repair · engine/export(제작 PDF 쪽 수): ?local=1 브라우저 엔진(app/local/engine-worker.js)이 이 파일(api)을 그대로 읽는다. engine/ir: 시뮬 워커가 SimGarment 어댑터(to-legacy.mjs)를 읽는다. engine/verify: 출처 이름표(sources.mjs)를 화면 각주가 읽는다(읽기 전용 정적 파일). P 12/15 engine/edit · engine/fabric · engine/modify.mjs(핸들 선언이 읽음): 사진 카피를 방문자 브라우저(Worker)에서 계산할 때 읽는다. Q 12/15 engine/calc · engine/sweep(체형 스윕 몸) · engine/fit · engine/export/dxf.mjs(그레이딩 표 다각형) · data/fit(브랜드 시드): 그레이딩 · 검증을 브라우저에서 계산할 때 읽는다
 const log = (...a) => console.error('[앱 서버]', ...a)
 
 const clients = new Set()
@@ -101,10 +101,11 @@ function pdfOnce(key, make) {
   pdfFlight.set(key, p)
   return p
 }
+const LOCAL_RUN = new Set(['/api/print.pdf', '/api/export/pdf']) // L 12/16: ?local=1에서도 서버가 만드는 출력(Chromium · 큰 PDF)
 // 화면이 다시 그릴 데이터: 변경 결과 + 새 상태
 const done = (res, r, extra = {}) => json(res, r.ok ? 200 : 200, { ok: !!r.ok, ask: r.ask, errors: r.errors, label: r.label, validation: r.validation, ...extra })
 
-async function api(req, res, url) {
+export async function api(req, res, url) { // L 12/16: ?local=1이면 방문자 브라우저 Worker(app/local/engine-worker.js)도 이 함수를 그대로 부른다
   const p = url.pathname
   if (req.method === 'GET' && p === '/api/state') {
     // ?v=N: 그 버전 기준의 같은 형식 응답(읽기 전용, 저장된 상태는 바꾸지 않는다). v가 없으면 기존과 같다.
@@ -257,10 +258,10 @@ async function api(req, res, url) {
     const view = outView(st, v), g = view.garment
     const rel = finalCheck(g, { body: S.getBody(st.bodyId), parts: view.parts || [] })
     if (!rel.ok) return blocked(res, rel)
-    const P = await import('../engine/export/sewing-pdf.mjs')
+    const rec = S.readVersion(v), P = await import('../engine/export/sewing-pdf.mjs') // L 12/16: 상태 읽기는 첫 await 전에(POST /api/local/run이 보낸 상태로 계산할 때 동기 구간에서 다 읽힘)
     const kind = url.searchParams.get('kind') || 'a4', info = url.searchParams.get('info') === '1'
     if (!info && !P.PDF_KINDS.includes(kind)) return json(res, 400, { error: `kind는 ${P.PDF_KINDS.join('·')} 중 하나입니다` })
-    const rec = S.readVersion(v), Z = await import('../engine/draft/sizes.mjs') // 지금 패턴의 사이즈 이름: 시작 03에서 고른 사이즈(input.sizeLabel, N1) · 없으면 M
+    const Z = await import('../engine/draft/sizes.mjs') // 지금 패턴의 사이즈 이름: 시작 03에서 고른 사이즈(input.sizeLabel, N1) · 없으면 M
     const base = String(url.searchParams.get('base') || Z.sizeLabelOf(rec?.input) || 'M').replace(/[^A-Za-z0-9]/g, '').slice(0, 4) || 'M'
     const sq = url.searchParams.get('sizes') || 'one'
     let garments = { [base]: g }, sizes = [base], unavailable = null, unavailableEn = null
@@ -359,6 +360,15 @@ async function api(req, res, url) {
   }
   if (req.method !== 'POST') return json(res, 404, { error: 'not found' })
   const b = await body(req)
+  // L 12/16 ?local=1(브라우저 엔진): 상태가 방문자 브라우저에 있어 서버에 없다. Chromium이 필요한 print.pdf와 제작 PDF만 서버가 만든다 —
+  //   {state, recs:{v: 버전 레코드}, path, search} → 그 상태로 같은 GET 처리기를 한 번 돌린다(서버 상태 파일은 읽지도 쓰지도 않음). 두 경로의 상태 읽기는 첫 await 전에 끝난다
+  if (p === '/api/local/run') {
+    const path0 = String(b.path || ''), st = b.state
+    if (!LOCAL_RUN.has(path0)) return json(res, 400, { error: `서버에서 대신 만드는 경로가 아닙니다: ${path0}` })
+    if (!st || typeof st !== 'object' || !Array.isArray(st.versions) || !b.recs || typeof b.recs !== 'object') return json(res, 400, { error: '상태가 없습니다' })
+    const u = new URL(path0 + (String(b.search || '').startsWith('?') ? b.search : ''), 'http://localhost')
+    return await S.withMemState({ state: st, recs: b.recs }, () => api({ method: 'GET', headers: { cookie: req.headers.cookie || '' } }, res, u))
+  }
   // item·options는 선택(셔츠 v1, docs/shirt-v1.md 7-2). 없으면 티셔츠 — 기존 요청 그대로 동작
   if (p === '/api/create') return done(res, S.createPattern(b.input || {}, { source: 'app', fabricId: b.fabricId, label: b.label, item: b.item, options: b.options }))
   if (p === '/api/modify') {
@@ -513,7 +523,10 @@ function serveStatic(req, res, url) {
     if (inm ? inm.split(/\s*,\s*/).includes(tag) : req.headers['if-modified-since'] && Date.parse(req.headers['if-modified-since']) >= Math.floor(stat.mtimeMs / 1000) * 1000) { res.writeHead(304, head); return res.end() }
   }
   // P 12/15: 엔진 모듈의 바깥 패키지 import(@freesewing/core · 전시판 vendor 상대 경로)는 브라우저가 못 푼다(Worker는 import map도 없음) → 내줄 때만 브라우저 묶음 경로로 바꾼다. 파일은 그대로
-  if (norm.startsWith('engine') && full.endsWith('.mjs')) { const src = fs.readFileSync(full, 'utf8'); res.writeHead(200, head); return res.end(src.includes('freesewing') ? src.replace(/from\s*(['"])(?:@freesewing\/core|(?:\.\.\/)+vendor\/freesewing\.mjs)\1/g, "from '/app/vendor/freesewing-core.mjs'") : src) }
+  // L 12/16 ?local=1: 서버 처리기(app/server.mjs · engine/state.mjs …)를 브라우저 Worker가 읽을 때 node: 내장 모듈(정적 import)은 브라우저 대역(app/local/node/*.mjs)으로. Node는 디스크에서 바로 읽으므로 영향 없음
+  const nodeShim = (src) => (/from\s*['"]node:/.test(src) ? src.replace(/from\s*(['"])node:(\w+)\1/g, "from '/app/local/node/$2.mjs'") : src)
+  if (norm.startsWith('engine') && full.endsWith('.mjs')) { const src = fs.readFileSync(full, 'utf8'); res.writeHead(200, head); return res.end(nodeShim(src.includes('freesewing') ? src.replace(/from\s*(['"])(?:@freesewing\/core|(?:\.\.\/)+vendor\/freesewing\.mjs)\1/g, "from '/app/vendor/freesewing-core.mjs'") : src)) }
+  if (/^app[/\\](server|env)\.mjs$/.test(norm)) { res.writeHead(200, head); return res.end(nodeShim(fs.readFileSync(full, 'utf8'))) }
   // 영상 등 큰 파일: 범위 요청(Range: bytes=a-b) 한 구간을 206으로(Safari는 범위 없이는 mp4를 틀지 않는다)
   const m = !isIndex && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '')
   if (m && (m[1] || m[2])) {
