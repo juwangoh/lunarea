@@ -543,7 +543,8 @@ function serveStatic(req, res, url) {
 export function startAppServer(port = PORT) {
   return new Promise((resolve) => {
     const server = http.createServer(async (req, res) => {
-      const url = new URL(req.url, 'http://localhost')
+      let url
+      try { url = new URL(req.url, 'http://localhost') } catch { res.writeHead(400, { 'cache-control': 'no-store' }); return res.end('bad request') } // '//' 같은 경로는 URL 해석이 던져 프로세스가 내려갔다
       try {
         if (url.pathname === '/events') {
           res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' })
